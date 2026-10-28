@@ -1,0 +1,26 @@
+# Pac-Man configuration. Lines starting with '#' are comments.
+# Missing or invalid values fall back to defaults; unknown keys are ignored.
+{
+    "highscore_filename": "highscores.json",
+    "lives": 3,
+    "points_per_pacgum": 10,
+    "points_per_super_pacgum": 50,
+    "points_per_ghost": 200,
+    "level_max_time": 90,
+    "frightened_duration": 7,
+    "ghost_respawn_delay": 5,
+    # The first level uses a fixed seed, the others are random (no seed).
+    # Mazes must be at least 14x10 for the '42' pattern to fit.
+    "levels": [
+        {"width": 21, "height": 15, "seed": 42},
+        {"width": 21, "height": 15},
+        {"width": 21, "height": 15},
+        {"width": 23, "height": 17},
+        {"width": 23, "height": 17},
+        {"width": 23, "height": 17},
+        {"width": 25, "height": 19},
+        {"width": 25, "height": 19},
+        {"width": 27, "height": 21},
+        {"width": 27, "height": 21}
+    ]
+}
