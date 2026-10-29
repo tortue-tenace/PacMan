@@ -64,5 +64,3 @@ def load_config(path: str) -> Config:
         raise ConfigError(e)
     print(config)
     return config
-
-load_config("/home/thattal/PacMan/config.json")

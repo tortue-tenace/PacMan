@@ -3,8 +3,9 @@
 Owner: B (task B2).
 """
 from pathlib import Path
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 import sys, os
+import json
 
 MAX_ENTRIES = 10
 MAX_NAME_LENGTH = 10
@@ -27,10 +28,12 @@ class HighscoreTable(BaseModel):
         """Read the file; a missing or invalid file gives an empty table."""
         try:
             with open(self.path, 'r') as f:
-                table = "".join(f)
-            print(table)
-        except (FileNotFoundError, PermissionError, OSError) as e:
-            table = ""
+                data = json.load(f)
+            entries = [HighscoreEntry.model_validate(e) for e in data]
+        except (OSError, json.JSONDecodeError, ValidationError) as e:
+            entries = []
+        entries.sort(key=lambda e: e.score, reverse=True)
+        self.entries = entries[:MAX_ENTRIES]
 
     def save(self) -> None:
         """Write the table to disk without crashing on errors."""
