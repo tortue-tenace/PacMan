@@ -2,9 +2,9 @@
 
 Owner: B (task B1).
 """
-
-from dataclasses import dataclass, field
-
+import json
+from pathlib import Path
+from dataclasses import dataclass, field, asdict
 
 @dataclass
 class LevelConfig:
@@ -57,6 +57,16 @@ def load_config(path: str) -> Config:
     Raises:
         ConfigError: If the file is missing, unreadable or not valid JSON.
     """
-    # TODO(B1): read the file, strip comments, json.loads, clamp each value
-    # to a safe default with a log message, ignore unknown keys.
+    try:
+        with open(path, "r") as f:
+            json_dict = json.load(f)
+        Config(json_dict["highscore_filename"], json_dict["lives"])
+    except (FileNotFoundError, PermissionError) as e:
+        raise ConfigError(e)
+    
+
+ 
     return Config()
+
+
+load_config("/Users/tattal/PacMan/config.json")

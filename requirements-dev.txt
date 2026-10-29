@@ -2,3 +2,4 @@ flake8
 mypy
 pytest<9
 pyinstaller
+pydantic>2.14.1
