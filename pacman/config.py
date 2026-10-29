@@ -3,11 +3,10 @@
 Owner: B (task B1).
 """
 import json
-from pathlib import Path
-from dataclasses import dataclass, field, asdict
+import pydantic
+from pydantic import BaseModel, Field
 
-@dataclass
-class LevelConfig:
+class LevelConfig(BaseModel):
     """Parameters of a single level.
 
     Attributes:
@@ -26,8 +25,7 @@ def _default_levels() -> list[LevelConfig]:
     return [LevelConfig(seed=42)] + [LevelConfig() for _ in range(9)]
 
 
-@dataclass
-class Config:
+class Config(BaseModel):
     """Validated game configuration with safe defaults."""
 
     highscore_filename: str = "highscores.json"
@@ -38,7 +36,7 @@ class Config:
     level_max_time: int = 90
     frightened_duration: int = 7
     ghost_respawn_delay: int = 5
-    levels: list[LevelConfig] = field(default_factory=_default_levels)
+    levels: list[LevelConfig] = Field(default_factory=_default_levels)
 
 
 class ConfigError(Exception):
@@ -58,15 +56,13 @@ def load_config(path: str) -> Config:
         ConfigError: If the file is missing, unreadable or not valid JSON.
     """
     try:
-        with open(path, "r") as f:
-            json_dict = json.load(f)
-        Config(json_dict["highscore_filename"], json_dict["lives"])
-    except (FileNotFoundError, PermissionError) as e:
+        with open(path) as f:
+            text: str = "".join(l for l in f if not l.lstrip().startswith("#"))
+        json_dict = json.loads(text)
+        config = Config.model_validate(json_dict)
+    except (FileNotFoundError, PermissionError, json.JSONDecodeError, pydantic.ValidationError) as e:
         raise ConfigError(e)
-    
+    print(config)
+    return config
 
- 
-    return Config()
-
-
-load_config("/Users/tattal/PacMan/config.json")
+load_config("/home/thattal/PacMan/config.json")

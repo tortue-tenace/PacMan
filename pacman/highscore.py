@@ -2,36 +2,39 @@
 
 Owner: B (task B2).
 """
-
-from dataclasses import dataclass
+from pathlib import Path
+from pydantic import BaseModel
+import sys, os
 
 MAX_ENTRIES = 10
 MAX_NAME_LENGTH = 10
 
 
-@dataclass
-class HighscoreEntry:
+class HighscoreEntry(BaseModel):
     """One line of the highscore table."""
 
     name: str
     score: int
 
 
-class HighscoreTable:
+class HighscoreTable(BaseModel):
     """Loads, updates and saves the highscores."""
 
-    def __init__(self, path: str) -> None:
-        """Bind the table to a file; nothing is read yet."""
-        self.path = path
-        self.entries: list[HighscoreEntry] = []
+    path: Path
+    entries: list[HighscoreEntry]
 
     def load(self) -> None:
         """Read the file; a missing or invalid file gives an empty table."""
-        # TODO(B2)
+        try:
+            with open(self.path, 'r') as f:
+                table = "".join(f)
+            print(table)
+        except (FileNotFoundError, PermissionError, OSError) as e:
+            table = ""
 
     def save(self) -> None:
         """Write the table to disk without crashing on errors."""
-        # TODO(B2)
+        
 
     def add(self, name: str, score: int) -> None:
         """Insert a score and keep only the best MAX_ENTRIES."""
