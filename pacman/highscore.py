@@ -37,7 +37,11 @@ class HighscoreTable(BaseModel):
 
     def save(self) -> None:
         """Write the table to disk without crashing on errors."""
-        
+        try:
+            with open(self.path, 'w') as f:
+                json.dump([e.model_dump() for e in self.entries], f, indent=2)
+        except (OSError, ValidationError, json.JSONDecodeError) as e:
+            print(e, file=sys.stderr)
 
     def add(self, name: str, score: int) -> None:
         """Insert a score and keep only the best MAX_ENTRIES."""
