@@ -44,11 +44,25 @@ class HighscoreTable(BaseModel):
             print(e, file=sys.stderr)
 
     def add(self, name: str, score: int) -> None:
-        """Insert a score and keep only the best MAX_ENTRIES."""
-        # TODO(B2): validate name (alphanumeric and spaces) and score >= 0.
+        """Insert a score and keep only the best MAX_ENTRIES.
+
+        Raises:
+            ValueError: If the name is invalid or the score is negative.
+        """
+        if not is_valid_name(name):
+            raise ValueError(f"invalid player name: {name!r}")
+        if score < 0:
+            raise ValueError(f"score must be >= 0, got {score}")
+        self.entries.append(HighscoreEntry(name=name, score=score))
+        self.entries.sort(key=lambda e: e.score, reverse=True)
+        self.entries = self.entries[:MAX_ENTRIES]
 
 
 def is_valid_name(name: str) -> bool:
     """Tell whether a player name can be stored."""
-    # TODO(B2)
-    return False
+    return (
+        0 < len(name.strip())
+        and len(name) <= MAX_NAME_LENGTH
+        and all(c.isalnum() or c == " " for c in name)
+    )
+
