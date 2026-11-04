@@ -2,6 +2,7 @@
 
 Owner: B (tasks B3, B4).
 """
+import pygame 
 
 from enum import Enum, auto
 
@@ -31,5 +32,14 @@ class App:
 
     def run(self) -> None:
         """Open the window and run until the player exits."""
-        # TODO(B3): choose the graphical library, then the main loop.
+        pygame.init()
+        pygame.display.set_mode((400, 400))
+        running: bool = True
+
+        while running:
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    running = False
+
+        pygame.quit()
         print("UI not implemented yet")
