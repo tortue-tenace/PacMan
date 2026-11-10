@@ -5,51 +5,101 @@ Owner: B (task B5).
 
 import pygame
 
-from pacman.entities import GhostMode
+from pacman.entities import Direction, GhostMode
 from pacman.game import GameState
-from pacman.maze import Wall
+from pacman.maze import Cell, Maze, Wall
+from pacman.ui.sprites import FRAMES, Sprites
 
 Color = tuple[int, int, int]
 
+CELL_SIZE = 32
+"""Size in pixels of one maze cell, equal to the character sprites."""
+SIDE_MARGIN = 4
+"""Space in pixels left and right of the maze, so border walls show."""
+HUD_HEIGHT = 60
+"""Space in pixels above the maze for the score line."""
+FOOTER_HEIGHT = 30
+"""Space in pixels below the maze for the controls reminder."""
+FRAME_MS = 120
+"""Duration of one animation frame in milliseconds."""
+FLASH_TIME = 2.0
+"""Seconds before the end of frightened mode when ghosts start flashing."""
+
 TEXT_COLOR: Color = (240, 240, 240)
-WALL_COLOR: Color = (40, 80, 230)
-PACGUM_COLOR: Color = (255, 220, 170)
-PLAYER_COLOR: Color = (255, 230, 0)
-FRIGHTENED_COLOR: Color = (80, 100, 255)
-GHOST_COLORS: list[Color] = [(255, 60, 60), (255, 160, 200),
-                             (70, 230, 230), (255, 170, 60)]
+WALL_COLOR: Color = (77, 160, 255)
+
+_fonts: dict[int, pygame.font.Font] = {}
+
+
+def window_size(maze: Maze) -> tuple[int, int]:
+    """Return the window size that fits `maze` and the HUD exactly."""
+    return (2 * SIDE_MARGIN + maze.width * CELL_SIZE,
+            HUD_HEIGHT + maze.height * CELL_SIZE + FOOTER_HEIGHT)
+
+
+def cell_center(cell: Cell) -> tuple[int, int]:
+    """Return the pixel center of a maze cell."""
+    x, y = cell
+    return (SIDE_MARGIN + x * CELL_SIZE + CELL_SIZE // 2,
+            HUD_HEIGHT + y * CELL_SIZE + CELL_SIZE // 2)
 
 
 def draw_text(window: pygame.Surface, text: str, y: int, size: int = 30,
               color: Color = TEXT_COLOR) -> None:
     """Draw a line of text centered horizontally at height `y`."""
-    font = pygame.font.Font(None, size)
-    surface = font.render(text, True, color)
+    if size not in _fonts:
+        _fonts[size] = pygame.font.Font(None, size)
+    surface = _fonts[size].render(text, True, color)
     rect = surface.get_rect(center=(window.get_width() // 2, y))
     window.blit(surface, rect)
 
 
-def draw_game(window: pygame.Surface, state: GameState | None) -> None:
+def draw_game(window: pygame.Surface, state: GameState | None,
+              sprites: Sprites) -> None:
     """Draw walls, collectibles, entities and the gameplay HUD."""
     if state is None:
         draw_text(window, "Game state is not available yet", 260)
         return
-    width, height = window.get_size()
+    height = window.get_height()
     draw_text(
         window,
         f"Score: {state.score}   Lives: {state.lives}   "
         f"Level: {state.level}   Time: {max(0, int(state.time_left))}",
-        30, 26,
+        HUD_HEIGHT // 2, 26,
     )
-    maze = state.maze
-    cell = min((width - 40) / maze.width,
-               (height - 120) / maze.height)
-    left = (width - cell * maze.width) / 2
-    top = 75 + (height - 120 - cell * maze.height) / 2
+    _draw_walls(window, state.maze)
+    for cell in state.pacgums:
+        _blit_centered(window, sprites.pacgum, cell)
+    for cell in state.super_pacgums:
+        _blit_centered(window, sprites.super_pacgum, cell)
+
+    frame = pygame.time.get_ticks() // FRAME_MS % FRAMES
+    player = state.player
+    direction = player.direction or Direction.RIGHT
+    player_frame = frame if player.direction is not None else 0
+    _blit_centered(window, sprites.player[direction][player_frame],
+                   player.position)
+
+    for index, ghost in enumerate(state.ghosts):
+        if ghost.mode == GhostMode.EATEN:
+            continue
+        if ghost.mode == GhostMode.FRIGHTENED:
+            flashing = ghost.timer < FLASH_TIME and frame % 2 == 0
+            frames = sprites.flashing if flashing else sprites.frightened
+        else:
+            frames = sprites.ghosts[index % len(sprites.ghosts)]
+        _blit_centered(window, frames[frame], ghost.position)
+
+    draw_text(window, "Arrows / WASD: move   P / Esc: pause",
+              height - FOOTER_HEIGHT // 2, 22)
+
+
+def _draw_walls(window: pygame.Surface, maze: Maze) -> None:
+    """Draw the walls stored on the edges of each cell."""
     for y, row in enumerate(maze.walls):
         for x, walls in enumerate(row):
-            x0, y0 = left + x * cell, top + y * cell
-            x1, y1 = x0 + cell, y0 + cell
+            x0, y0 = SIDE_MARGIN + x * CELL_SIZE, HUD_HEIGHT + y * CELL_SIZE
+            x1, y1 = x0 + CELL_SIZE, y0 + CELL_SIZE
             edges = (
                 (Wall.NORTH, (x0, y0), (x1, y0)),
                 (Wall.EAST, (x1, y0), (x1, y1)),
@@ -59,27 +109,9 @@ def draw_game(window: pygame.Surface, state: GameState | None) -> None:
             for wall, start, end in edges:
                 if walls & wall:
                     pygame.draw.line(window, WALL_COLOR, start, end, 2)
-    for positions, radius in ((state.pacgums, 0.08),
-                              (state.super_pacgums, 0.2)):
-        for x, y in positions:
-            pygame.draw.circle(
-                window, PACGUM_COLOR,
-                (round(left + (x + 0.5) * cell),
-                 round(top + (y + 0.5) * cell)),
-                max(1, round(cell * radius)),
-            )
-    entities = [(state.player.position, PLAYER_COLOR)]
-    for index, ghost in enumerate(state.ghosts):
-        if ghost.mode == GhostMode.EATEN:
-            continue
-        color = (FRIGHTENED_COLOR if ghost.mode == GhostMode.FRIGHTENED
-                 else GHOST_COLORS[index % len(GHOST_COLORS)])
-        entities.append((ghost.position, color))
-    for (x, y), color in entities:
-        pygame.draw.circle(
-            window, color,
-            (round(left + (x + 0.5) * cell),
-             round(top + (y + 0.5) * cell)),
-            max(1, round(cell * 0.32)),
-        )
-    draw_text(window, "Arrows / WASD: move   P / Esc: pause", height - 20, 22)
+
+
+def _blit_centered(window: pygame.Surface, image: pygame.Surface,
+                   cell: Cell) -> None:
+    """Draw `image` centered on a maze cell."""
+    window.blit(image, image.get_rect(center=cell_center(cell)))

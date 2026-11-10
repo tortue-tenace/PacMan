@@ -3,6 +3,7 @@
 Owner: B (tasks B3, B4).
 """
 
+import sys
 from enum import Enum, auto
 from pathlib import Path
 
@@ -13,6 +14,7 @@ from pacman.entities import Direction
 from pacman.game import Game, GameEvent
 from pacman.highscore import HighscoreTable, MAX_NAME_LENGTH, is_valid_name
 from pacman.ui.renderer import TEXT_COLOR, draw_game, draw_text
+from pacman.ui.sprites import Sprites
 
 
 class Screen(Enum):
@@ -146,7 +148,7 @@ class App:
         """Draw the current screen into the window."""
         self.window.fill((0, 0, 0))
         if self.screen in (Screen.PLAYING, Screen.PAUSED):
-            draw_game(self.window, self.game.state)
+            draw_game(self.window, self.game.state, self.sprites)
             if self.screen == Screen.PLAYING:
                 return
             overlay = pygame.Surface(self.window.get_size(), pygame.SRCALPHA)
@@ -214,6 +216,11 @@ class App:
         try:
             self.window = pygame.display.set_mode((800, 600))
             pygame.display.set_caption("Pac-Man")
+            try:
+                self.sprites = Sprites()
+            except (OSError, ValueError, pygame.error) as e:
+                print(f"Error: cannot load the sprites: {e}", file=sys.stderr)
+                return
             clock = pygame.time.Clock()
             self.running = True
             while self.running:
