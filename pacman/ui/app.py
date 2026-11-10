@@ -9,10 +9,10 @@ from pathlib import Path
 import pygame
 
 from pacman.config import Config
-from pacman.entities import Direction, GhostMode
+from pacman.entities import Direction
 from pacman.game import Game, GameEvent
 from pacman.highscore import HighscoreTable, MAX_NAME_LENGTH, is_valid_name
-from pacman.maze import Wall
+from pacman.ui.renderer import TEXT_COLOR, draw_game, draw_text
 
 
 class Screen(Enum):
@@ -37,6 +37,11 @@ class App:
         pygame.K_LEFT: Direction.LEFT, pygame.K_a: Direction.LEFT,
         pygame.K_RIGHT: Direction.RIGHT, pygame.K_d: Direction.RIGHT,
     }
+    CONFIRM_KEYS = (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE)
+    ENTER_KEYS = (pygame.K_RETURN, pygame.K_KP_ENTER)
+    MAIN_MENU_OPTIONS = ("Start Game", "View Highscores", "Instructions",
+                         "Exit")
+    PAUSE_OPTIONS = ("Resume", "Return to main menu")
 
     def __init__(self, config: Config) -> None:
         """Prepare the application; the window opens in `run`."""
@@ -61,23 +66,26 @@ class App:
 
         key = event.key
         if self.screen in (Screen.MAIN_MENU, Screen.PAUSED):
-            count = 4 if self.screen == Screen.MAIN_MENU else 2
+            options = self._menu_options()
+            count = len(options)
             if key in (pygame.K_UP, pygame.K_w):
                 self.selection = (self.selection - 1) % count
             elif key in (pygame.K_DOWN, pygame.K_s):
                 self.selection = (self.selection + 1) % count
-            elif key in (pygame.K_RETURN, pygame.K_SPACE):
-                if self.screen == Screen.PAUSED:
-                    self.screen = (Screen.PLAYING if self.selection == 0
-                                   else Screen.MAIN_MENU)
-                elif self.selection == 0:
+            elif key in self.CONFIRM_KEYS:
+                choice = options[self.selection]
+                if choice == "Resume":
+                    self.screen = Screen.PLAYING
+                elif choice == "Return to main menu":
+                    self.screen = Screen.MAIN_MENU
+                elif choice == "Start Game":
                     self.game = Game(self.config)
                     self.screen = Screen.PLAYING
-                elif self.selection == 1:
+                elif choice == "View Highscores":
                     self.screen = Screen.HIGHSCORES
-                elif self.selection == 2:
+                elif choice == "Instructions":
                     self.screen = Screen.INSTRUCTIONS
-                else:
+                elif choice == "Exit":
                     self.running = False
                 self.selection = 0
             elif key == pygame.K_ESCAPE:
@@ -92,17 +100,23 @@ class App:
             elif key in self.KEY_TO_DIRECTION:
                 self.game.set_direction(self.KEY_TO_DIRECTION[key])
         elif self.screen in (Screen.HIGHSCORES, Screen.INSTRUCTIONS):
-            if key in (pygame.K_ESCAPE, pygame.K_RETURN, pygame.K_SPACE):
+            if key == pygame.K_ESCAPE or key in self.CONFIRM_KEYS:
                 self.screen = Screen.MAIN_MENU
                 self.selection = 0
         elif self.screen in (Screen.GAME_OVER, Screen.VICTORY):
-            if key in (pygame.K_RETURN, pygame.K_SPACE):
+            if key in self.CONFIRM_KEYS:
                 self.player_name = ""
                 self.screen = Screen.NAME_INPUT
+            elif key == pygame.K_ESCAPE:
+                self.screen = Screen.MAIN_MENU
+                self.selection = 0
         elif self.screen == Screen.NAME_INPUT:
-            if key == pygame.K_BACKSPACE:
+            if key == pygame.K_ESCAPE:
+                self.screen = Screen.MAIN_MENU
+                self.selection = 0
+            elif key == pygame.K_BACKSPACE:
                 self.player_name = self.player_name[:-1]
-            elif key == pygame.K_RETURN:
+            elif key in self.ENTER_KEYS:
                 name = self.player_name.strip()
                 if is_valid_name(name):
                     state = self.game.state
@@ -117,77 +131,22 @@ class App:
                         :MAX_NAME_LENGTH
                     ]
 
-    def _text(self, text: str, y: int, size: int = 30,
-              color: tuple[int, int, int] = (240, 240, 240)) -> None:
-        """Draw a centered line of text."""
-        font = pygame.font.Font(None, size)
-        surface = font.render(text, True, color)
-        rect = surface.get_rect(center=(self.window.get_width() // 2, y))
-        self.window.blit(surface, rect)
+    def _menu_options(self) -> tuple[str, ...]:
+        """Options of the menu shown on the current screen."""
+        if self.screen == Screen.MAIN_MENU:
+            return self.MAIN_MENU_OPTIONS
+        return self.PAUSE_OPTIONS
 
-    def _draw_game(self) -> None:
-        """Draw walls, collectibles, entities and the gameplay HUD."""
-        state = self.game.state
-        if state is None:
-            self._text("Game state is not available yet", 260)
-            return
-        width, height = self.window.get_size()
-        self._text(
-            f"Score: {state.score}   Lives: {state.lives}   "
-            f"Level: {state.level}   Time: {max(0, int(state.time_left))}",
-            30, 26,
-        )
-        maze = state.maze
-        cell = min((width - 40) / maze.width,
-                   (height - 120) / maze.height)
-        left = (width - cell * maze.width) / 2
-        top = 75 + (height - 120 - cell * maze.height) / 2
-        for y, row in enumerate(maze.walls):
-            for x, walls in enumerate(row):
-                x0, y0 = left + x * cell, top + y * cell
-                x1, y1 = x0 + cell, y0 + cell
-                edges = (
-                    (Wall.NORTH, (x0, y0), (x1, y0)),
-                    (Wall.EAST, (x1, y0), (x1, y1)),
-                    (Wall.SOUTH, (x0, y1), (x1, y1)),
-                    (Wall.WEST, (x0, y0), (x0, y1)),
-                )
-                for wall, start, end in edges:
-                    if walls & wall:
-                        pygame.draw.line(self.window, (40, 80, 230),
-                                         start, end, 2)
-        for positions, radius in ((state.pacgums, 0.08),
-                                  (state.super_pacgums, 0.2)):
-            for x, y in positions:
-                pygame.draw.circle(
-                    self.window, (255, 220, 170),
-                    (round(left + (x + 0.5) * cell),
-                     round(top + (y + 0.5) * cell)),
-                    max(1, round(cell * radius)),
-                )
-        colors = [(255, 60, 60), (255, 160, 200),
-                  (70, 230, 230), (255, 170, 60)]
-        entities = [(state.player.position, (255, 230, 0))]
-        for index, ghost in enumerate(state.ghosts):
-            if ghost.mode == GhostMode.EATEN:
-                continue
-            color = ((80, 100, 255) if ghost.mode == GhostMode.FRIGHTENED
-                     else colors[index % len(colors)])
-            entities.append((ghost.position, color))
-        for (x, y), color in entities:
-            pygame.draw.circle(
-                self.window, color,
-                (round(left + (x + 0.5) * cell),
-                 round(top + (y + 0.5) * cell)),
-                max(1, round(cell * 0.32)),
-            )
-        self._text("Arrows / WASD: move   P / Esc: pause", height - 20, 22)
+    def _text(self, text: str, y: int, size: int = 30,
+              color: tuple[int, int, int] = TEXT_COLOR) -> None:
+        """Draw a centered line of text."""
+        draw_text(self.window, text, y, size, color)
 
     def draw(self) -> None:
         """Draw the current screen into the window."""
         self.window.fill((0, 0, 0))
         if self.screen in (Screen.PLAYING, Screen.PAUSED):
-            self._draw_game()
+            draw_game(self.window, self.game.state)
             if self.screen == Screen.PLAYING:
                 return
             overlay = pygame.Surface(self.window.get_size(), pygame.SRCALPHA)
@@ -202,10 +161,7 @@ class App:
         }
         self._text(titles[self.screen], 90, 54, (255, 230, 0))
         if self.screen in (Screen.MAIN_MENU, Screen.PAUSED):
-            options = (["Start Game", "View Highscores", "Instructions",
-                        "Exit"] if self.screen == Screen.MAIN_MENU
-                       else ["Resume", "Return to main menu"])
-            for index, option in enumerate(options):
+            for index, option in enumerate(self._menu_options()):
                 selected = index == self.selection
                 self._text(
                     ("> " if selected else "") + option, 200 + index * 55,
@@ -234,11 +190,13 @@ class App:
             if self.screen == Screen.NAME_INPUT:
                 self._text("Name (1-10 letters, digits or spaces):", 300)
                 self._text(self.player_name + "_", 355, 38, (255, 230, 0))
-                self._text("Backspace: erase   Enter: save", 450, 24)
+                self._text("Backspace: erase   Enter: save   Esc: skip",
+                           450, 24)
             else:
                 if self.screen == Screen.VICTORY:
                     self._text("Congratulations! All levels completed.", 300)
                 self._text("Enter: enter your name and save your score", 400)
+                self._text("Esc: main menu without saving", 440, 24)
 
     def update(self, dt: float) -> None:
         """Advance the game and switch screens on game events."""
