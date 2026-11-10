@@ -25,7 +25,7 @@ ROTATION = {Direction.RIGHT: 0, Direction.UP: 90,
 def asset_path(relative: str) -> Path:
     """Return the path of an asset, also inside a PyInstaller build."""
     base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[2]))
-    return base / "assets" / relative
+    return base/"assets"/relative
 
 
 def load_image(relative: str) -> pygame.Surface:
