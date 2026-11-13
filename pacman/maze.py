@@ -7,7 +7,6 @@ game needs is handled here. Owner: A (task A1).
 from dataclasses import dataclass
 from enum import IntFlag
 import sys
-from mazegenerator import MazeGenerator
 from pacman.config import LevelConfig
 
 
@@ -24,10 +23,10 @@ Cell = tuple[int, int]
 """Grid position as (x, y)."""
 
 DIRECTIONS: list[tuple[Wall, int, int]] = [
-    (1, 0, -1), 
-    (2, 1, 0), 
-    (4, 0, 1), 
-    (8, -1, 0)
+    (Wall.NORTH, 0, -1), 
+    (Wall.EAST, 1, 0), 
+    (Wall.SOUTH, 0, 1), 
+    (Wall.WEST, -1, 0)
     ]
 
 class MazeError(Exception):
@@ -74,19 +73,45 @@ def generate_maze(level: LevelConfig) -> Maze:
  
     width = level.width
     height = level.height
-    message = f"{level.width}x{level.height} too small, using 15x15"
-    if level.width < 14 or level.height < 10: 
+    msg_width_small = (
+        f"{level.width} width too small, using 15"
+        " as maze needs width >= 14"
+    )
+    msg_height_small = (
+        f"{level.height} height too small,"
+        " using 15 as maze meeds height >= 10"
+    )
+    msg_width_big = (
+        f"{level.width} width too big,"
+        " using 99 as maze meeds width <= 99"
+    )
+    msg_height_big = (
+        f"{level.height} height too big,"
+        " using 99 as maze meeds height <= 99"
+    )
+
+    if level.width < 14:
         width = 15
+        print(msg_width_small, file=sys.stderr)
+    if level.height < 10: 
         height = 15
-        print(message, file=sys.stderr)
+        print(msg_height_small, file=sys.stderr)
+    if level.width >= 100: 
+        width = 99
+        print(msg_width_big, file=sys.stderr)
+    if level.height >= 100:
+        height = 99
+        print(msg_height_big, file=sys.stderr)
+
     if level.seed is None:
         seed = 0
     else:
         seed = level.seed
     try:
+        from mazegenerator import MazeGenerator
         generator = MazeGenerator(size=(width, height), perfect=False, seed=seed)
         raw = generator.maze
     except Exception as e:
-        raise MazeError(f"maze generation failed {e}") from e
-    walls = [list(raw) for raw in raw]
+        raise MazeError(f"maze generation failed: {e}") from e
+    walls = [list(row) for row in raw]
     return Maze(width, height, walls)
