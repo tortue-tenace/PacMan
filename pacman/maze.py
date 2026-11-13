@@ -6,7 +6,8 @@ game needs is handled here. Owner: A (task A1).
 
 from dataclasses import dataclass
 from enum import IntFlag
-
+import sys
+from mazegenerator import MazeGenerator
 from pacman.config import LevelConfig
 
 
@@ -22,6 +23,12 @@ class Wall(IntFlag):
 Cell = tuple[int, int]
 """Grid position as (x, y)."""
 
+DIRECTIONS: list[tuple[Wall, int, int]] = [
+    (1, 0, -1), 
+    (2, 1, 0), 
+    (4, 0, 1), 
+    (8, -1, 0)
+    ]
 
 class MazeError(Exception):
     """Raised when the generator fails or returns an unusable maze."""
@@ -64,7 +71,22 @@ def generate_maze(level: LevelConfig) -> Maze:
     Raises:
         MazeError: If the generator fails.
     """
-    # TODO(A1): call MazeGenerator(size=..., perfect=False, seed=...) and
-    # wrap any exception in MazeError. Note: seed 0 means random in the
-    # generator, and the '42' pattern blocks cells around the centre.
-    raise MazeError("generate_maze is not implemented yet")
+ 
+    width = level.width
+    height = level.height
+    message = f"{level.width}x{level.height} too small, using 15x15"
+    if level.width < 14 or level.height < 10: 
+        width = 15
+        height = 15
+        print(message, file=sys.stderr)
+    if level.seed is None:
+        seed = 0
+    else:
+        seed = level.seed
+    try:
+        generator = MazeGenerator(size=(width, height), perfect=False, seed=seed)
+        raw = generator.maze
+    except Exception as e:
+        raise MazeError(f"maze generation failed {e}") from e
+    walls = [list(raw) for raw in raw]
+    return Maze(width, height, walls)
