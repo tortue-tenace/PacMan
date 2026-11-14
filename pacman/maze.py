@@ -113,7 +113,52 @@ class Maze:
     def center(self) -> Cell:
         """Return the centre, or the nearest open cell if closed."""
         return self.nearest_open_cell((self.width // 2, self.height // 2))
-    
+
+    def validate(self) -> None:
+        """Raise MazeError if the maze is malformed"""
+        w, h, walls = self.width, self.height, self.walls
+
+        if w < 1 or h < 1:
+            raise MazeError(f"invalid size {w}x{h}")
+        if len(walls) != h or any(len(row) != w for row in walls):
+            raise MazeError(f"grid does not match size {w}x{h}")
+
+        for x in range(w):
+            if not self.walls[0][x] & Wall.NORTH:
+                raise MazeError(f"cell ({x}, 0) has no north wall")
+            if not self.walls[h - 1][x] & Wall.SOUTH:
+                raise MazeError(f"cell ({x}, {h - 1}) has no south wall")
+        for y in range(h):
+            if not self.walls[y][0] & Wall.WEST:
+                raise MazeError((f"cell (0, {y}) has no west wall"))
+            if not self.walls[y][w - 1] & Wall.EAST:
+                raise MazeError((f"cell ({w - 1}, {y}) has no east wall"))
+        
+        for y in range(h):
+            for x in range(w):
+                if x + 1 < w and (
+                    bool(walls[y][x] & Wall.EAST)
+                    != bool(walls[y][x + 1] & Wall.WEST)
+                ):
+                    raise MazeError(
+                        f"inconsistent wall between ({x}, {y}) and ({x + 1}, {y})"
+                    )
+                if y + 1 < h and (
+                    bool(walls[y][x] & Wall.SOUTH)
+                    != bool(walls[y + 1][x] & Wall.NORTH)
+                ):
+                    raise MazeError(
+                        f"inconsistent wall between ({x}, {y}) and ({x}, {y + 1})"
+                    )
+
+        cells = self.open_cells()
+        if not cells:
+            raise MazeError("maze has no open cell")
+        missing = len(cells) - len(self.distances_from(cells[0]))
+        if missing:
+            raise MazeError(f"{missing} open cells are unreachable")
+
+
 def generate_maze(level: LevelConfig) -> Maze:
     """Build a Pac-Man compatible maze for a level.
 
@@ -170,4 +215,6 @@ def generate_maze(level: LevelConfig) -> Maze:
     except Exception as e:
         raise MazeError(f"maze generation failed: {e}") from e
     walls = [list(row) for row in raw]
-    return Maze(width, height, walls)
+    maze = Maze(width, height, walls)
+    maze.validate()
+    return maze
