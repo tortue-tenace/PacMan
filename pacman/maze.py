@@ -104,6 +104,16 @@ class Maze:
             key=lambda c: abs(c[0] - x) + abs(c[1] - y),
         )
 
+    def corners(self) -> list[Cell]:
+        """Return the four corners, or the nearest open cell if closed."""
+        w, h = self.width, self.height
+        raw = [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)]
+        return [self.nearest_open_cell(c) for c in raw]
+
+    def center(self) -> Cell:
+        """Return the centre, or the nearest open cell if closed."""
+        return self.nearest_open_cell((self.width // 2, self.height // 2))
+    
 def generate_maze(level: LevelConfig) -> Maze:
     """Build a Pac-Man compatible maze for a level.
 
