@@ -6,6 +6,7 @@ game needs is handled here. Owner: A (task A1).
 
 from dataclasses import dataclass
 from enum import IntFlag
+from collections import deque
 import sys
 from pacman.config import LevelConfig
 
@@ -56,6 +57,43 @@ class Maze:
         """Tell whether a cell is fully walled (e.g. the '42' pattern)."""
         x, y = cell
         return self.walls[y][x] & 0xF == 0xF
+
+    def neighbors(self, cell: Cell) -> list[Cell]:
+        """Return the cells reachable from `cell` in one move"""
+        x, y = cell
+        result: list[Cell] = []
+        for wall, dx, dy in DIRECTIONS:
+            nx, ny = x + dx, y + dy
+            in_grid =  0 <= nx < self.width and 0 <= ny < self.height
+            if (
+                in_grid
+                and self.can_move(cell, wall) 
+                and not self.is_closed((nx, ny))
+            ):
+                result.append((nx, ny))
+        return result
+
+    def open_cells(self) -> list[Cell]:
+        """Return every cell that is not fully walled."""
+        result: list[Cell] = []
+        for y in range(0, self.height):
+            for x in range(0, self.width):
+                if not self.is_closed((x, y)):
+                    result.append((x, y))
+        return result
+
+    def distances_from(self, start: Cell) -> dict[Cell, int]:
+        """Return the shortest step count from `start` to each reachable cell."""
+        dist: dict[Cell, int] = {start: 0}
+        queue: deque[Cell] = deque([start])
+        while queue:
+            cell = queue.popleft()
+            for nxt in self.neighbors(cell):
+                if nxt not in dist:
+                    dist[nxt] = dist[cell] + 1
+                    queue.append(nxt)
+        return dist
+
 
 
 def generate_maze(level: LevelConfig) -> Maze:
