@@ -94,7 +94,15 @@ class Maze:
                     queue.append(nxt)
         return dist
 
-
+    def nearest_open_cell(self, cell: Cell) -> Cell:
+        """Return the closest cell that is not fully walled"""
+        if not self.is_closed(cell):
+            return cell
+        x, y = cell
+        return min(
+            self.open_cells(),
+            key=lambda c: abs(c[0] - x) + abs(c[1] - y),
+        )
 
 def generate_maze(level: LevelConfig) -> Maze:
     """Build a Pac-Man compatible maze for a level.
@@ -117,15 +125,15 @@ def generate_maze(level: LevelConfig) -> Maze:
     )
     msg_height_small = (
         f"{level.height} height too small,"
-        " using 15 as maze meeds height >= 10"
+        " using 15 as maze needs height >= 10"
     )
     msg_width_big = (
         f"{level.width} width too big,"
-        " using 99 as maze meeds width <= 99"
+        " using 99 as maze needs width <= 99"
     )
     msg_height_big = (
         f"{level.height} height too big,"
-        " using 99 as maze meeds height <= 99"
+        " using 99 as maze needs height <= 99"
     )
 
     if level.width < 14:
