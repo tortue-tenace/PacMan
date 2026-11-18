@@ -5,7 +5,7 @@ PIP     := $(VENV)/bin/pip
 CONFIG  ?= config.json
 MAZEGEN := mazegenerator-2.1.0-py3-none-any.whl
 
-.PHONY: install run debug clean lint lint-strict test
+.PHONY: install run debug clean lint lint-strict test package
 
 $(PY):
 	$(PYTHON) -m venv $(VENV)
@@ -36,3 +36,6 @@ lint-strict:
 
 test:
 	$(VENV)/bin/pytest tests
+
+package:
+	$(VENV)/bin/pyinstaller --noconfirm pacman.spec
