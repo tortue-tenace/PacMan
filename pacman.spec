@@ -1,6 +1,3 @@
-# -*- mode: python ; coding: utf-8 -*-
-"""PyInstaller spec of the game: build it with `make package`.
-
 The result is the folder dist/pacman/, to zip and upload to itch.io:
 
     dist/pacman/
