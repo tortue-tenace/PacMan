@@ -13,8 +13,8 @@
 - A8 Unit tests of the game logic
 
 **B - interface, data, delivery**
-- B1 Config parser (`pacman/config.py`)
-- B2 Highscores (`pacman/highscore.py`)
+- B1 Config parser (`pacman/config.py`) x
+- B2 Highscores (`pacman/highscore.py`) x
 - B3 Screen state machine (`pacman/ui/app.py`)
 - B4 Menus, pause, name input
 - B5 Maze, sprites and HUD rendering (`pacman/ui/renderer.py`)
