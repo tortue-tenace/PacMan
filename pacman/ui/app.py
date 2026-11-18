@@ -13,8 +13,13 @@ from pacman.config import Config
 from pacman.entities import Direction
 from pacman.game import Game, GameEvent
 from pacman.highscore import HighscoreTable, MAX_NAME_LENGTH, is_valid_name
-from pacman.ui.renderer import TEXT_COLOR, draw_game, draw_text
+from pacman.ui.renderer import (TEXT_COLOR, draw_game, draw_text,
+                                window_size)
 from pacman.ui.sprites import Sprites
+
+
+MENU_SIZE = (800, 600)
+"""Window size of every screen but the game itself."""
 
 
 class Screen(Enum):
@@ -147,13 +152,9 @@ class App:
     def draw(self) -> None:
         """Draw the current screen into the window."""
         self.window.fill((0, 0, 0))
-        if self.screen in (Screen.PLAYING, Screen.PAUSED):
+        if self.screen == Screen.PLAYING:
             draw_game(self.window, self.game.state, self.sprites)
-            if self.screen == Screen.PLAYING:
-                return
-            overlay = pygame.Surface(self.window.get_size(), pygame.SRCALPHA)
-            overlay.fill((0, 0, 0, 210))
-            self.window.blit(overlay, (0, 0))
+            return
 
         titles = {
             Screen.MAIN_MENU: "PAC-MAN", Screen.HIGHSCORES: "TOP 10",
@@ -210,14 +211,31 @@ class App:
             elif event == GameEvent.VICTORY:
                 self.screen = Screen.VICTORY
 
+    def open_window(self) -> None:
+        """Open the window, then load the sprites, which need a display.
+
+        Raises:
+            OSError, ValueError, pygame.error: If a sprite cannot be loaded.
+        """
+        self.window = pygame.display.set_mode(MENU_SIZE)
+        pygame.display.set_caption("Pac-Man")
+        self.sprites = Sprites()
+
+    def _fit_window(self) -> None:
+        """Resize the window to the maze while playing, else to MENU_SIZE."""
+        size = MENU_SIZE
+        state = self.game.state
+        if self.screen == Screen.PLAYING and state is not None:
+            size = window_size(state.maze)
+        if self.window.get_size() != size:
+            self.window = pygame.display.set_mode(size)
+
     def run(self) -> None:
         """Open the window and run until the player exits."""
         pygame.init()
         try:
-            self.window = pygame.display.set_mode((800, 600))
-            pygame.display.set_caption("Pac-Man")
             try:
-                self.sprites = Sprites()
+                self.open_window()
             except (OSError, ValueError, pygame.error) as e:
                 print(f"Error: cannot load the sprites: {e}", file=sys.stderr)
                 return
@@ -230,6 +248,7 @@ class App:
                     break
                 dt = clock.tick(60) / 1000
                 self.update(dt)
+                self._fit_window()
                 self.draw()
                 pygame.display.flip()
         finally:

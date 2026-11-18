@@ -37,5 +37,5 @@ Invalid values are replaced by their defaults, with a message.
     frightened_duration       seconds, 1 to 30        7
     ghost_respawn_delay       seconds, 1 to 30        5
     levels                    at least 10 levels, each with
-                              width 14 to 40, height 10 to 25,
+                              width 14 to 39, height 10 to 22,
                               optional seed (0 or more)

@@ -28,8 +28,14 @@
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-11 | pydantic for the config and highscores | Declarative types and bounds; a wrap validator gives per-field fallback to defaults |
+| 2026-11 | Strict integers in the config | `true` or `"3"` are typos to report, not values to convert |
+| 2026-11 | Maze size 14x10 to 39x22 | Smallest size for the generator's '42' pattern; largest that fits 1280x800 |
+| 2026-11 | Pre-rotated Pac-Man sprites, no transparent pause veil | MLX has no rotation nor alpha blending |
+| 2026-11 | PyInstaller one-folder build, config.json next to the executable | The player can edit the config; itch.io passes it with .itch.toml |
 
 ## Issues and conflicts
 
 | Date | Issue | Resolution |
 |---|---|---|
+| 2026-11 | PyInstaller crashes on Python 3.10.0 (`IndexError` in `dis`) | Use Python 3.10.1 or later (3.13) for the venv |

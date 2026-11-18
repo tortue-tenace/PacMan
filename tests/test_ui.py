@@ -13,6 +13,7 @@ from pacman.entities import Ghost, Player  # noqa: E402
 from pacman.game import GameState  # noqa: E402
 from pacman.maze import Maze  # noqa: E402
 from pacman.ui.app import App, Screen  # noqa: E402
+from pacman.ui.renderer import window_size  # noqa: E402
 
 
 def press(app: App, key: int, text: str = "") -> None:
@@ -27,7 +28,7 @@ def test_navigation_and_rendering(tmp_path: Path) -> None:
     pygame.init()
     try:
         app = App(Config(highscore_filename=str(tmp_path / "scores.json")))
-        app.window = pygame.display.set_mode((800, 600))
+        app.open_window()
         press(app, pygame.K_RETURN)
         assert app.screen == Screen.PLAYING
         app.draw()  # The game logic does not provide a state yet.
@@ -36,6 +37,8 @@ def test_navigation_and_rendering(tmp_path: Path) -> None:
             player=Player((0, 0)), ghosts=[Ghost((1, 1), (1, 1))],
             pacgums={(1, 0)}, super_pacgums={(0, 1)}, score=123,
         )
+        app._fit_window()
+        assert app.window.get_size() == window_size(app.game.state.maze)
         game = app.game
         press(app, pygame.K_p)
         assert app.screen == Screen.PAUSED

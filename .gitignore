@@ -217,3 +217,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# macOS and IDE files
+.DS_Store
+.idea/
+
+# Highscores written when playing
+highscores.json
