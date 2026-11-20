@@ -36,6 +36,17 @@ class GameState:
     time_left: float = 0.0
     paused: bool = False
 
+def place_entities(
+        maze: Maze,
+) -> tuple[Player, list[Ghost], set[Cell], set[Cell]]:
+    """Return the player, ghosts, pacgums and super-pacgums of a level"""
+    start = maze.center()
+    corners = maze.corners()
+    player = Player(position=start)
+    ghosts = [Ghost(position=c, home=c) for c in corners]
+    super_pacgums = set(corners)
+    pacgums = set(maze.open_cells()) - {start} - super_pacgums
+    return player, ghosts, pacgums, super_pacgums
 
 class Game:
     """Runs levels, movement, collisions, scoring and progression."""
