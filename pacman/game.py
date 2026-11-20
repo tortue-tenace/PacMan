@@ -8,8 +8,8 @@ from dataclasses import dataclass, field
 from enum import Enum, auto
 
 from pacman.config import Config
-from pacman.entities import Direction, Ghost, Player
-from pacman.maze import Cell, Maze
+from pacman.entities import Direction, Ghost, Player,  PLAYER_SPEED, step_player
+from pacman.maze import Cell, Maze, generate_maze
 
 
 class GameEvent(Enum):
@@ -54,14 +54,28 @@ class Game:
     def __init__(self, config: Config) -> None:
         """Create a new game from a validated configuration."""
         self.config = config
-        self.state: GameState | None = None
+        maze = generate_maze(config.levels[0])
+        player, ghosts, pacgums, super_gums = place_entities(maze)
+        self.state: GameState | None = GameState(
+            maze=maze,
+            player=player,
+            ghosts=ghosts,
+            pacgums=pacgums,
+            super_pacgums=super_gums,
+            lives=config.lives,
+            level=1,
+            time_left=float(config.level_max_time),
+        )
         # TODO(A2, A6): build level 1 and its GameState.
 
     def set_direction(self, direction: Direction) -> None:
         """Queue the player's next direction from keyboard input."""
-        # TODO(A3)
+        if self.state is not None:
+            self.state.player.next_direction = direction
 
     def update(self, dt: float) -> list[GameEvent]:
         """Advance the game by `dt` seconds and return what happened."""
-        # TODO(A3-A6): move entities, collisions, scoring, timer, levels.
+        if self.state is None or self.state.paused:
+            return []
+        step_player(self.state.player, self.state.maze, dt, PLAYER_SPEED)
         return []
