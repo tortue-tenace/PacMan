@@ -6,7 +6,7 @@ Owner: A (tasks A3, A4).
 from dataclasses import dataclass
 from enum import Enum
 
-from pacman.maze import Cell, Wall
+from pacman.maze import DIRECTIONS, Cell, Maze, Wall
 
 
 class Direction(Enum):
@@ -25,6 +25,40 @@ class Player:
     position: Cell
     direction: Direction | None = None
     next_direction: Direction | None = None
+    move_timer: float = 0.0
+
+PLAYER_SPEED = 5.0
+
+DELTAS: dict[Wall, tuple[int, int]] = {}
+for wall, dx, dy in DIRECTIONS:
+    DELTAS[wall] = (dx, dy)
+
+def _try_move(maze: Maze, position: Cell, direction: Direction) -> Cell | None:
+    """Return the cell reached by moving in`direction`, or None if blocked"""
+    dx, dy = DELTAS[direction.value]
+    target = (position[0] + dx, position[1] + dy)
+    if target in maze.neighbors(position):
+        return target
+    return None
+
+def step_player(player: Player, maze: Maze, dt: float, speed: float) -> None:
+    """Advance the player by `dt` seconds."""
+    if speed <= 0:
+        return 
+    interval = 1.0 / speed
+    player.move_timer += dt 
+    while player.move_timer >= interval:
+        player.move_timer -= interval
+        if player.next_direction is not None:
+            target = _try_move(maze, player.position, player.next_direction)
+            if target is not None:
+                player.direction = player.next_direction
+                player.position = target
+                continue
+        if player.direction is not None:
+            target = _try_move(maze, player.position, player.direction)
+            if target is not None:
+                player.position = target
 
 
 class GhostMode(Enum):
