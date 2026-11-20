@@ -11,10 +11,10 @@ from pydantic import (BaseModel, Field, ModelWrapValidatorHandler,
                       ValidationError, model_validator)
 from typing_extensions import Self
 
-MIN_WIDTH, MAX_WIDTH = 14, 40
+MIN_WIDTH, MAX_WIDTH = 14, 39
 """The generator needs 14 x 10 cells for its '42' pattern."""
-MIN_HEIGHT, MAX_HEIGHT = 10, 25
-"""25 rows of 32 pixels, plus the HUD, still fit on a laptop screen."""
+MIN_HEIGHT, MAX_HEIGHT = 10, 22
+"""39 x 22 cells of 32 pixels, plus the HUD, fit in a 1280 x 800 screen."""
 MIN_LEVELS = 10
 """The subject requires at least 10 levels."""
 

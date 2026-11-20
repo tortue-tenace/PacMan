@@ -1,0 +1,20 @@
+# Manifest read by the itch.io app: launch the game with its config file.
+# https://itch.io/docs/itch/integrating/manifest.html
+
+[[actions]]
+name = "play"
+path = "pacman"
+args = ["config.json"]
+platform = "osx"
+
+[[actions]]
+name = "play"
+path = "pacman"
+args = ["config.json"]
+platform = "linux"
+
+[[actions]]
+name = "play"
+path = "pacman.exe"
+args = ["config.json"]
+platform = "windows"

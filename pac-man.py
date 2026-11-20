@@ -9,7 +9,7 @@ from pacman.ui.app import App
 def main(argv: list[str]) -> int:
     """Check arguments, load the config and start the application."""
     if len(argv) != 2:
-        print("Usage: python3 pac-man.py <config.json>", file=sys.stderr)
+        print(f"Usage: {argv[0]} <config.json>", file=sys.stderr)
         return 1
     try:
         config = load_config(argv[1])
