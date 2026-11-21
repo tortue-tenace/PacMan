@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from enum import Enum, auto
 
 from pacman.config import Config
-from pacman.entities import Direction, Ghost, Player,  PLAYER_SPEED, step_player
+from pacman.entities import Direction, Ghost, GhostMode, Player,  PLAYER_SPEED, step_player
 from pacman.maze import Cell, Maze, generate_maze
 
 
@@ -77,5 +77,30 @@ class Game:
         """Advance the game by `dt` seconds and return what happened."""
         if self.state is None or self.state.paused:
             return []
+        events: list[GameEvent] = []
         step_player(self.state.player, self.state.maze, dt, PLAYER_SPEED)
-        return []
+        for ghost in self.state.ghosts:
+            if (
+                ghost.position == self.state.player.position
+                and ghost.mode == GhostMode.CHASE
+            ):
+                events.append(self._lost_life())
+                break
+        return events
+
+    def _lost_life(self) -> GameEvent:
+        """Remove a life, reset positions, and return the matching event."""
+        assert self.state is not None
+        state = self.state
+        self.state.lives -= 1
+        player = state.player
+        player.position = state.maze.center()
+        player.direction = None
+        player.next_direction = None
+        player.move_timer = 0.0
+        for ghost in state.ghosts:
+            ghost.position = ghost.home
+            ghost.mode = GhostMode.CHASE
+        if state.lives <= 0:
+            return GameEvent.GAME_OVER
+        return GameEvent.LIFE_LOST
