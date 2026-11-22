@@ -79,6 +79,7 @@ class Game:
             return []
         events: list[GameEvent] = []
         step_player(self.state.player, self.state.maze, dt, PLAYER_SPEED)
+        self._eat()
         for ghost in self.state.ghosts:
             if (
                 ghost.position == self.state.player.position
@@ -87,6 +88,24 @@ class Game:
                 events.append(self._lost_life())
                 break
         return events
+
+    def _eat(self) -> None:
+        """Eat pacgums and super-pacgums, update score and ghost modes."""
+        assert self.state is not None
+        state = self.state
+        player_cell = state.player.position
+        if player_cell in state.pacgums:
+            state.pacgums.remove(player_cell)
+            state.score += self.config.points_per_pacgum
+        elif player_cell in state.super_pacgums:
+            state.super_pacgums.remove(player_cell)
+            state.score += self.config.points_per_super_pacgum
+            for ghost in state.ghosts:
+                 if ghost.mode != GhostMode.EATEN:
+                    ghost.mode = GhostMode.FRIGHTENED
+                    ghost.timer = float(self.config.frightened_duration)
+        
+
 
     def _lost_life(self) -> GameEvent:
         """Remove a life, reset positions, and return the matching event."""
