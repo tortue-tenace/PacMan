@@ -40,7 +40,6 @@ class GameStatus(Enum):
 
     PLAYING = auto()
     PAUSED = auto()
-    LEVEL_COMPLETE = auto()
     GAME_OVER = auto()
     VICTORY = auto()
 
