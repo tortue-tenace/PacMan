@@ -21,8 +21,8 @@ class Direction(Enum):
 @dataclass
 class Player:
     """The player-controlled Pac-Man."""
-
     position: Cell
+    spawn: Cell
     direction: Direction | None = None
     next_direction: Direction | None = None
     move_timer: float = 0.0
@@ -67,6 +67,7 @@ class GhostMode(Enum):
     CHASE = "chase"
     FRIGHTENED = "frightened"
     EATEN = "eaten"
+    RESPAWNING = "respawning"
 
 
 @dataclass
