@@ -23,9 +23,11 @@ class Player:
     """The player-controlled Pac-Man."""
 
     position: Cell
+    spawn: Cell
     direction: Direction | None = None
     next_direction: Direction | None = None
     move_timer: float = 0.0
+    invisible_timer: float = 0.0
 
 PLAYER_SPEED = 5.0
 GHOST_SPEED_CHASE = PLAYER_SPEED * 0.9
