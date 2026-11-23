@@ -21,7 +21,6 @@ class Direction(Enum):
 @dataclass
 class Player:
     """The player-controlled Pac-Man."""
-
     position: Cell
     spawn: Cell
     direction: Direction | None = None
@@ -111,4 +110,16 @@ def step_ghost(ghost: Ghost, maze: Maze, dt: float, speed: float, distances: dic
         ghost.previous = ghost.position
         ghost.position = nxt
 
+class GhostMode(Enum):
+    """Behaviour state of a ghost."""
+
+    CHASE = "chase"
+    FRIGHTENED = "frightened"
+    EATEN = "eaten"
+    RESPAWNING = "respawning"
+
+
+@dataclass
+class Ghost:
+    """An autonomous ghost that starts in one corner of the maze."""
 

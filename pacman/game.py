@@ -29,6 +29,7 @@ class GameState:
     ghosts: list[Ghost]
     pacgums: set[Cell] = field(default_factory=set)
     super_pacgums: set[Cell] = field(default_factory=set)
+    total_pacgums: int = 0
     score: int = 0
     lives: int = 3
     level: int = 1
@@ -114,7 +115,7 @@ class Game:
         state = self.state
         self.state.lives -= 1
         player = state.player
-        player.position = player.spawn()
+        player.position = player.spawn
         player.direction = None
         player.next_direction = None
         player.move_timer = 0.0

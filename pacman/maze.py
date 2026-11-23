@@ -171,13 +171,11 @@ def generate_maze(level: LevelConfig) -> Maze:
     Raises:
         MazeError: If the generator fails.
     """
- 
-    width = level.width
-    height = level.height
+    width, height = level.size
 
     seed = (
-        random.randint(1, 2**31 - 1)
-        if level.seed is None
+        random.randint(1, 2**31 - 1) 
+        if level.seed is None 
         else level.seed
     )
     try:
