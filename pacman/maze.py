@@ -4,10 +4,10 @@ The generator must be used as-is: everything that differs from what the
 game needs is handled here. Owner: A (task A1).
 """
 
+from collections import deque
 from dataclasses import dataclass
 from enum import IntFlag
-from collections import deque
-import sys
+import random
 from pacman.config import LevelConfig
 
 
@@ -174,46 +174,18 @@ def generate_maze(level: LevelConfig) -> Maze:
  
     width = level.width
     height = level.height
-    msg_width_small = (
-        f"{level.width} width too small, using 15"
-        " as maze needs width >= 14"
-    )
-    msg_height_small = (
-        f"{level.height} height too small,"
-        " using 15 as maze needs height >= 10"
-    )
-    msg_width_big = (
-        f"{level.width} width too big,"
-        " using 99 as maze needs width <= 99"
-    )
-    msg_height_big = (
-        f"{level.height} height too big,"
-        " using 99 as maze needs height <= 99"
-    )
 
-    if level.width < 14:
-        width = 15
-        print(msg_width_small, file=sys.stderr)
-    if level.height < 10: 
-        height = 15
-        print(msg_height_small, file=sys.stderr)
-    if level.width >= 100: 
-        width = 99
-        print(msg_width_big, file=sys.stderr)
-    if level.height >= 100:
-        height = 99
-        print(msg_height_big, file=sys.stderr)
-
-    if level.seed is None:
-        seed = 0
-    else:
-        seed = level.seed
+    seed = (
+        random.randint(1, 2**31 - 1)
+        if level.seed is None
+        else level.seed
+    )
     try:
         from mazegenerator import MazeGenerator
         generator = MazeGenerator(size=(width, height), perfect=False, seed=seed)
         raw = generator.maze
-    except Exception as e:
-        raise MazeError(f"maze generation failed: {e}") from e
+    except Exception as error:
+        raise MazeError(f"maze generation failed: {error}") from error
     walls = [list(row) for row in raw]
     maze = Maze(width, height, walls)
     maze.validate()

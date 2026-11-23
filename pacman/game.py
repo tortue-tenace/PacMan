@@ -24,7 +24,6 @@ class GameEvent(Enum):
 @dataclass
 class GameState:
     """Everything the UI needs to draw a frame and the HUD."""
-
     maze: Maze
     player: Player
     ghosts: list[Ghost]
@@ -35,6 +34,7 @@ class GameState:
     level: int = 1
     time_left: float = 0.0
     paused: bool = False
+    total_pacgums: int = 0
 
 def place_entities(
         maze: Maze,
@@ -42,7 +42,7 @@ def place_entities(
     """Return the player, ghosts, pacgums and super-pacgums of a level"""
     start = maze.center()
     corners = maze.corners()
-    player = Player(position=start)
+    player = Player(position=start, spawn=start)
     ghosts = [Ghost(position=c, home=c) for c in corners]
     super_pacgums = set(corners)
     pacgums = set(maze.open_cells()) - {start} - super_pacgums
@@ -62,6 +62,7 @@ class Game:
             ghosts=ghosts,
             pacgums=pacgums,
             super_pacgums=super_gums,
+            total_pacgums=len(pacgums) + len(super_gums),
             lives=config.lives,
             level=1,
             time_left=float(config.level_max_time),
@@ -113,7 +114,7 @@ class Game:
         state = self.state
         self.state.lives -= 1
         player = state.player
-        player.position = state.maze.center()
+        player.position = player.spawn()
         player.direction = None
         player.next_direction = None
         player.move_timer = 0.0
