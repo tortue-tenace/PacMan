@@ -182,8 +182,8 @@ def generate_maze(level: LevelConfig) -> Maze:
         from mazegenerator import MazeGenerator
         generator = MazeGenerator(size=(width, height), perfect=False, seed=seed)
         raw = generator.maze
-    except Exception as e:
-        raise MazeError(f"maze generation failed: {e}") from e
+    except Exception as error:
+        raise MazeError(f"maze generation failed: {error}") from error
     walls = [list(row) for row in raw]
     maze = Maze(width, height, walls)
     maze.validate()

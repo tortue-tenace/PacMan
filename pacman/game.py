@@ -24,7 +24,6 @@ class GameEvent(Enum):
 @dataclass
 class GameState:
     """Everything the UI needs to draw a frame and the HUD."""
-
     maze: Maze
     player: Player
     ghosts: list[Ghost]
@@ -36,6 +35,7 @@ class GameState:
     level: int = 1
     time_left: float = 0.0
     paused: bool = False
+    total_pacgums: int = 0
 
 def place_entities(
         maze: Maze,
