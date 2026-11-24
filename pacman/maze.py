@@ -178,9 +178,11 @@ class Maze:
         for y, row in enumerate(walls):
             for x, value in enumerate(row):
                 if isinstance(value, bool) or not isinstance(value, int):
-                    raise MazeError(f"cell ({x}, {y}) has a non-integer wall value")
+                    raise MazeError(
+                        f"cell ({x}, {y}) has a non-integer wall value")
                 if value < 0 or value & ~0xF:
-                    raise MazeError(f"cell ({x}, {y}) has invalid wall bits {value}")
+                    raise MazeError(
+                        f"cell ({x}, {y}) has invalid wall bits {value}")
 
         for x in range(width):
             if not walls[0][x] & Wall.NORTH:

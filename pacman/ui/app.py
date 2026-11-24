@@ -4,6 +4,7 @@ Owner: B (tasks B3, B4).
 """
 
 import sys
+from collections.abc import Callable
 from enum import Enum, auto
 from pathlib import Path
 
@@ -13,6 +14,7 @@ from pacman.config import Config
 from pacman.entities import Direction
 from pacman.game import Game, GameEvent
 from pacman.highscore import HighscoreTable, MAX_NAME_LENGTH, is_valid_name
+from pacman.maze import MazeError
 from pacman.ui.renderer import (TEXT_COLOR, draw_game, draw_text,
                                 window_size)
 from pacman.ui.sprites import Sprites
@@ -49,6 +51,15 @@ class App:
     MAIN_MENU_OPTIONS = ("Start Game", "View Highscores", "Instructions",
                          "Exit")
     PAUSE_OPTIONS = ("Resume", "Return to main menu")
+    CHEAT_KEYS = {
+        pygame.K_i: "invincible", pygame.K_g: "freeze_ghosts",
+        pygame.K_b: "speed_boost", pygame.K_t: "freeze_timer",
+    }
+    """Keys toggling a cheat of Game.cheats while playing."""
+    CHEAT_LABELS = {
+        "invincible": "invincible", "freeze_ghosts": "frozen ghosts",
+        "speed_boost": "speed x2", "freeze_timer": "frozen timer",
+    }
 
     def __init__(self, config: Config) -> None:
         """Prepare the application; the window opens in `run`."""
@@ -58,6 +69,7 @@ class App:
         self.running = True
         self.selection = 0
         self.player_name = ""
+        self.message = ""
         self.highscores = HighscoreTable(
             path=Path(config.highscore_filename), entries=[],
         )
@@ -86,8 +98,7 @@ class App:
                 elif choice == "Return to main menu":
                     self.screen = Screen.MAIN_MENU
                 elif choice == "Start Game":
-                    self.game = Game(self.config)
-                    self.screen = Screen.PLAYING
+                    self._start_game()
                 elif choice == "View Highscores":
                     self.screen = Screen.HIGHSCORES
                 elif choice == "Instructions":
@@ -106,6 +117,12 @@ class App:
                 self.selection = 0
             elif key in self.KEY_TO_DIRECTION:
                 self.game.set_direction(self.KEY_TO_DIRECTION[key])
+            elif key in self.CHEAT_KEYS:
+                self.game.toggle_cheat(self.CHEAT_KEYS[key])
+            elif key == pygame.K_l:
+                self.game.add_life()
+            elif key == pygame.K_n:
+                self._play(self.game.skip_level)
         elif self.screen in (Screen.HIGHSCORES, Screen.INSTRUCTIONS):
             if key == pygame.K_ESCAPE or key in self.CONFIRM_KEYS:
                 self.screen = Screen.MAIN_MENU
@@ -138,6 +155,16 @@ class App:
                         :MAX_NAME_LENGTH
                     ]
 
+    def _start_game(self) -> None:
+        """Create a new game, or stay on the menu if no maze can be built."""
+        try:
+            self.game = Game(self.config)
+        except (MazeError, ValueError) as error:
+            self.message = f"Cannot start a game: {error}"
+            return
+        self.message = ""
+        self.screen = Screen.PLAYING
+
     def _menu_options(self) -> tuple[str, ...]:
         """Options of the menu shown on the current screen."""
         if self.screen == Screen.MAIN_MENU:
@@ -153,7 +180,9 @@ class App:
         """Draw the current screen into the window."""
         self.window.fill((0, 0, 0))
         if self.screen == Screen.PLAYING:
-            draw_game(self.window, self.game.state, self.sprites)
+            cheats = tuple(label for name, label in self.CHEAT_LABELS.items()
+                           if getattr(self.game.cheats, name))
+            draw_game(self.window, self.game.state, self.sprites, cheats)
             return
 
         titles = {
@@ -170,6 +199,8 @@ class App:
                     ("> " if selected else "") + option, 200 + index * 55,
                     color=(255, 230, 0) if selected else (240, 240, 240),
                 )
+            if self.message and self.screen == Screen.MAIN_MENU:
+                self._text(self.message, 470, 24, (255, 90, 90))
             self._text("Up / Down: select   Enter: confirm", 540, 24)
         elif self.screen == Screen.HIGHSCORES:
             if not self.highscores.entries:
@@ -179,14 +210,15 @@ class App:
                            160 + index * 33, 28)
             self._text("Enter / Esc: main menu", 540, 24)
         elif self.screen == Screen.INSTRUCTIONS:
-            lines = ["Arrows / WASD: move", "P / Esc: pause and resume",
-                     "Eat all pacgums to finish each level.",
-                     "Power pellets let you eat ghosts for a short time.",
-                     "Avoid ghosts and finish before time runs out.",
-                     "Complete all levels to win.",
+            lines = ["Arrows / WASD: move   P / Esc: pause",
+                     "Eat all pacgums before the time runs out.",
+                     "Super-pacgums let you eat ghosts for a short time.",
+                     "Avoid ghosts. Complete all levels to win.",
+                     "Cheats: I invincible   G freeze ghosts   B speed x2",
+                     "T freeze timer   L extra life   N next level",
                      "Enter / Esc: main menu"]
             for index, line in enumerate(lines):
-                self._text(line, 180 + index * 48, 26)
+                self._text(line, 180 + index * 50, 26)
         else:
             state = self.game.state
             self._text(f"Final score: {state.score if state else 0}", 220, 38)
@@ -205,7 +237,22 @@ class App:
         """Advance the game and switch screens on game events."""
         if self.screen != Screen.PLAYING:
             return
-        for event in self.game.update(dt):
+        self._play(lambda: self.game.update(dt))
+
+    def _play(self, step: Callable[[], list[GameEvent]]) -> None:
+        """Run one game step, then switch screens on its events.
+
+        A maze that cannot be generated for the next level stops the game
+        and goes back to the main menu with a message.
+        """
+        try:
+            events = step()
+        except MazeError as error:
+            self.message = f"Game stopped: {error}"
+            self.screen = Screen.MAIN_MENU
+            self.selection = 0
+            return
+        for event in events:
             if event == GameEvent.GAME_OVER:
                 self.screen = Screen.GAME_OVER
             elif event == GameEvent.VICTORY:

@@ -7,9 +7,11 @@ from pacman.maze import Maze, MazeError, Wall
 
 def test_valid_3x3_maze_is_connected() -> None:
     walls = [
-        [int(Wall.NORTH | Wall.WEST), int(Wall.NORTH), int(Wall.NORTH | Wall.EAST)],
+        [int(Wall.NORTH | Wall.WEST), int(Wall.NORTH),
+         int(Wall.NORTH | Wall.EAST)],
         [int(Wall.WEST), 0, int(Wall.EAST)],
-        [int(Wall.SOUTH | Wall.WEST), int(Wall.SOUTH), int(Wall.SOUTH | Wall.EAST)],
+        [int(Wall.SOUTH | Wall.WEST), int(Wall.SOUTH),
+         int(Wall.SOUTH | Wall.EAST)],
     ]
     maze = Maze(3, 3, walls)
     maze.validate()
