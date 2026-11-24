@@ -44,6 +44,7 @@
 | 2026-11 | Maze size 14x10 to 39x22 | Smallest size for the generator's '42' pattern; largest that fits 1280x800 |
 | 2026-11 | Pre-rotated Pac-Man sprites, no transparent pause veil | MLX has no rotation nor alpha blending |
 | 2026-11 | PyInstaller one-folder build, config.json next to the executable | The player can edit the config; itch.io passes it with .itch.toml |
+| 2026-11 | itch.io page restricted by a password, written in the README | The subject asks for an unlisted or private build; reviewers find the password with the code |
 | 2026-11 | Super-pacgums on the exact corners, ghosts on the nearest free cell | The subject puts both in the corners; they cannot share a cell |
 | 2026-11 | Cheat keys I, G, B, T, L, N | Letters work on QWERTY and AZERTY, unlike digits; no `fn` needed on a Mac, unlike F-keys |
 | 2026-11 | Ghosts at 65% of the player's speed (40% when edible) | 90%, then 75%, still made the game too hard |

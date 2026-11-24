@@ -12,7 +12,9 @@ Super-pacgums in the corners make the ghosts edible for a short time.
 The game has 10 levels or more, a main menu, a pause menu, a persistent
 top 10 of highscores and a cheat mode for reviewers. Every game parameter
 comes from a commented JSON configuration file. The game is packaged with
-PyInstaller and published on itch.io.
+PyInstaller and published on itch.io
+(<https://uglyratslayer.itch.io/pacman>, see
+[Play from itch.io](#play-from-itchio)).
 
 ## Instructions
 
@@ -57,6 +59,41 @@ keyboard, and function keys need `fn` on a Mac.
 
 The packaged game (`make package`, then `dist/pacman/`) contains
 `INSTRUCTIONS.txt` with the controls, the cheats and the configuration keys.
+
+### Play from itch.io
+
+The game is published as a free, restricted build:
+
+- Page: <https://uglyratslayer.itch.io/pacman>
+- Password: `cabazillthattal`
+
+With the [itch.io app](https://itch.io/app), open the page, install the
+game and press "Launch": the app reads `.itch.toml` and starts the game
+with its `config.json`. Without the app, download the archive, extract it
+and run, inside the extracted folder:
+
+```console
+./pacman config.json          # macOS, Linux
+pacman.exe config.json        # Windows
+```
+
+`config.json` and `highscores.json` stay next to the executable, so the
+configuration can be edited and the scores are kept between games.
+
+### Rebuild and upload the package
+
+PyInstaller does not cross-compile: each archive is built on the system it
+targets.
+
+```console
+make package                              # dist/pacman/
+cd dist/pacman && zip -r ../../pacman-linux.zip . && cd ../..
+```
+
+The content of `dist/pacman/` is zipped, not the folder itself, so that
+`.itch.toml` sits at the root of the archive; `.` rather than `*` keeps this
+hidden file. On the itch.io dashboard, the archive is uploaded under
+"Uploads" with its platform ticked, so that the app offers "Launch".
 
 ## Configuration
 

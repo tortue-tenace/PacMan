@@ -53,5 +53,5 @@ also covered by a pytest test (`make test`, 64 tests).
 | 29 | Tests | `make test` | All pass | OK, 64 tests | `Player` gained `spawn`: UI test updated |
 | 30 | Build | `make package` | `dist/pacman/` with game, config, instructions | OK on macOS | Crash on Python 3.10.0; `*.spec` was git-ignored |
 | 31 | Packaged game | Run `dist/pacman/pacman config.json` | Menu opens, sprites load | OK | - |
-| 32 | itch.io | Install from the itch.io app, Launch | Game starts with config.json, highscores saved | **To do** | - |
+| 32 | itch.io | Open <https://uglyratslayer.itch.io/pacman> (password `cabazillthattal`), install from the itch.io app, Launch; then download the archive, extract it, run `./pacman config.json` | Game starts with config.json, highscores saved next to the executable | **To do** | - |
 | 33 | Real play | Full game with the keyboard | Smooth, fair difficulty | **To do** | Ghosts slowed to 65% of the player's speed; movement drawn sliding between cells instead of jumping; immediate U-turns and no delay from a standstill; 24-pixel sprites |

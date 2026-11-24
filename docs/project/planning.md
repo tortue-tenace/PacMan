@@ -24,3 +24,4 @@ Taken from the Git history (dates of commits and merged pull requests).
 | 20 - 23 Nov | A2-A7 | Entities, movement, ghost AI, levels, cheats (PR #4 to #10) | A3-A7 done in a few days to catch up |
 | 24 Nov | A8 | Tests of maze, game and entities (PR #11) | - |
 | 24 Nov | Review | Review against the subject: cheat keys, corners, lint, docs | Cheat keys were missing between A7 and the UI |
+| 24 Nov | B6 | itch.io page created (restricted, password), Linux archive uploaded, README updated | Last item of B6; the page was planned for week 3 |

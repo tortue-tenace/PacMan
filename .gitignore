@@ -224,3 +224,6 @@ __marimo__/
 
 # Highscores written when playing
 highscores.json
+
+# Archives uploaded to itch.io (make package, then zip)
+pacman-*.zip
