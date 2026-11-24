@@ -1,8 +1,9 @@
 """Loading of the character and item images.
 
-The images in assets/sprites/ are already 32 x 32 and already turned in the
-four directions, because MLX can neither scale nor rotate images. They are
-built from the 16 x 16 pixel art pack by tools/prepare_sprites.py.
+The images in assets/sprites/ are already 24 x 24, which leaves a margin in
+a 32-pixel cell, and already turned in the four directions, because MLX can
+neither scale nor rotate images. They are built from the 16 x 16 pixel art
+pack by tools/prepare_sprites.py.
 """
 
 import sys

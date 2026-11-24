@@ -13,7 +13,7 @@ from pacman.ui.sprites import Sprites
 Color = tuple[int, int, int]
 
 CELL_SIZE = 32
-"""Size in pixels of one maze cell, equal to the character sprites."""
+"""Size in pixels of one maze cell; sprites are 24 pixels inside it."""
 SIDE_MARGIN = 4
 """Space in pixels left and right of the maze, so border walls show."""
 HUD_HEIGHT = 60
@@ -51,6 +51,24 @@ def cell_center(cell: Cell) -> tuple[int, int]:
     x, y = cell
     return (SIDE_MARGIN + x * CELL_SIZE + CELL_SIZE // 2,
             HUD_HEIGHT + y * CELL_SIZE + CELL_SIZE // 2)
+
+
+def sliding_center(cell: Cell, drawn_from: Cell | None,
+                   progress: float) -> tuple[int, int]:
+    """Return the pixel center of an entity sliding from a neighbour cell.
+
+    The game moves entities one whole cell at a time; drawing them
+    `progress` of the way from `drawn_from` to `cell` makes the movement
+    smooth. Anything but a neighbour cell (respawn, new level) is drawn
+    on `cell` directly.
+    """
+    end = cell_center(cell)
+    if drawn_from is None or (abs(cell[0] - drawn_from[0])
+                              + abs(cell[1] - drawn_from[1])) != 1:
+        return end
+    start = cell_center(drawn_from)
+    return (round(start[0] + (end[0] - start[0]) * progress),
+            round(start[1] + (end[1] - start[1]) * progress))
 
 
 def draw_text(window: pygame.Surface, text: str, y: int, size: int = 30,
@@ -92,7 +110,9 @@ def draw_game(window: pygame.Surface, state: GameState | None,
     direction = player.direction or Direction.RIGHT
     cycle = sprites.player[direction]
     player_frame = frame % len(cycle) if player.direction is not None else 0
-    _blit_centered(window, cycle[player_frame], player.position)
+    _blit_at(window, cycle[player_frame],
+             sliding_center(player.position, player.drawn_from,
+                            player.progress))
 
     for index, ghost in enumerate(state.ghosts):
         if ghost.mode == GhostMode.EATEN:
@@ -102,7 +122,9 @@ def draw_game(window: pygame.Surface, state: GameState | None,
             image = sprites.flashing if flashing else sprites.frightened
         else:
             image = sprites.ghosts[index % len(sprites.ghosts)]
-        _blit_centered(window, image, ghost.position)
+        _blit_at(window, image,
+                 sliding_center(ghost.position, ghost.drawn_from,
+                                ghost.progress))
 
     if cheats:
         draw_text(window, "CHEATS: " + ", ".join(cheats),
@@ -143,4 +165,10 @@ def _draw_closed_cells(window: pygame.Surface, maze: Maze) -> None:
 def _blit_centered(window: pygame.Surface, image: pygame.Surface,
                    cell: Cell) -> None:
     """Draw `image` centered on a maze cell."""
-    window.blit(image, image.get_rect(center=cell_center(cell)))
+    _blit_at(window, image, cell_center(cell))
+
+
+def _blit_at(window: pygame.Surface, image: pygame.Surface,
+             center: tuple[int, int]) -> None:
+    """Draw `image` centered on a pixel position."""
+    window.blit(image, image.get_rect(center=center))

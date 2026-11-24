@@ -392,6 +392,7 @@ class Game:
         player.direction = None
         player.next_direction = None
         player.move_timer = 0.0
+        player.drawn_from = None
         player.invincible_timer = RESPAWN_INVINCIBILITY
 
         for ghost in state.ghosts:
@@ -400,6 +401,7 @@ class Game:
             ghost.timer = 0.0
             ghost.move_timer = 0.0
             ghost.previous = None
+            ghost.drawn_from = None
 
     def _lost_life(self, restart_level: bool = False) -> GameEvent:
         """Remove one life and reset the required game state."""

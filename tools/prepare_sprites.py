@@ -5,7 +5,8 @@ Run once, offline: python3 tools/prepare_sprites.py <pacman-art folder>
 The game draws 32 x 32 cells and only blits images, because MLX cannot
 scale or recolour them. This script does both ahead of time:
 
-- every image is doubled pixel by pixel, which keeps the pixel art sharp;
+- every image is enlarged from 16 to 24 pixels without smoothing, which
+  keeps the pixel art sharp and leaves a margin around it in a cell;
 - the flashing ghost, missing from the pack, is the frightened ghost with
   its blue turned white and its face turned red.
 """
@@ -19,17 +20,17 @@ os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 
 import pygame  # noqa: E402
 
-SCALE = 2
+SIZE = 24
+"""Side in pixels of the game sprites, for 32-pixel cells."""
 DIRECTIONS = ("right", "left", "up", "down")
 GHOSTS = ("blinky", "inky", "pinky", "clyde")
 OUTPUT = Path(__file__).resolve().parents[1] / "assets" / "sprites"
 
 
 def load_scaled(path: Path) -> pygame.Surface:
-    """Load an image and double its size without smoothing."""
+    """Load an image and resize it to SIZE without smoothing."""
     image = pygame.image.load(str(path)).convert_alpha()
-    width, height = image.get_size()
-    return pygame.transform.scale(image, (width * SCALE, height * SCALE))
+    return pygame.transform.scale(image, (SIZE, SIZE))
 
 
 def flashing_version(ghost: pygame.Surface) -> pygame.Surface:

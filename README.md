@@ -169,11 +169,17 @@ pygame: it works on cells and seconds, and can be tested without a window.
   a timer fed with the elapsed time `dt`; it moves one cell every
   `1 / speed` seconds, so the speed does not depend on the frame rate. The
   player moves 5 cells per second. A direction pressed in advance is kept and
-  taken at the first cell where it is possible.
+  taken at the first cell where it is possible. A U-turn is taken at once,
+  in the middle of a step, and a player standing still moves on the very
+  next frame after a key press.
+- **Smooth drawing.** The logic moves whole cells, but each entity also
+  remembers the cell its current step started from and how far the step
+  has gone (`drawn_from`, `progress`). The renderer draws it between the two
+  cells, so it slides 2 to 3 pixels per frame instead of jumping 32 pixels.
 - **Ghost AI.** On each move, a ghost computes the distance from every cell
   to the player (breadth-first search) and takes the neighbour cell closest
   to the player; when edible, it takes the farthest one. It avoids turning
-  back when it has another choice. Ghosts move at 75% of the player's speed
+  back when it has another choice. Ghosts move at 65% of the player's speed
   when chasing and 40% when edible.
 - **Eaten ghosts** go back to their corner at twice the player's speed, wait
   `ghost_respawn_delay` seconds, then chase again.
@@ -203,11 +209,12 @@ The interface side:
   super-pacgums, sprites centred on their cell, and the HUD (score, lives,
   level, remaining time, active cheats).
 - `sprites.py` loads the images once at startup. They are already
-  32 x 32 pixels and already turned in the four directions, because MLX,
+  24 x 24 pixels, smaller than the 32-pixel cells so that they do not
+  touch the walls, and already turned in the four directions, because MLX,
   which the graphical library must match, can neither scale nor rotate
   images. `tools/prepare_sprites.py` builds them once, offline, from the
-  16 x 16 pixel art pack: it doubles each pixel and makes the flashing
-  ghost from the frightened one.
+  16 x 16 pixel art pack: it enlarges them without smoothing and makes the
+  flashing ghost from the frightened one.
 
 ## General Software Architecture
 
@@ -256,7 +263,7 @@ member. Planning, decisions, risks and acceptance tests are in
   <https://pixelaholic.itch.io/pac-man-game-art>. The author's terms: "All
   of these assets are free, for non-commercial and commercial. No
   attribution is required, although it is appreciated." The pack was
-  doubled to 32 x 32 and the flashing ghost was derived from the frightened
+  enlarged to 24 x 24 and the flashing ghost was derived from the frightened
   one by `tools/prepare_sprites.py`. The Pac-Man characters themselves
   belong to Bandai Namco Entertainment; this is a free school project.
 
