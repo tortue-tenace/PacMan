@@ -47,3 +47,26 @@ def test_frightened_increases_distance() -> None:
     before = distances[ghost.position]
     step_ghost(ghost, maze, 1.0, 1.0, distances)
     assert distances[ghost.position] > before
+
+
+def test_player_starts_without_delay() -> None:
+    """A player standing still moves on the first update after a key."""
+    maze = corridor()
+    player = Player(position=(0, 0), spawn=(0, 0))
+    step_player(player, maze, 1.0, 5.0)
+    player.next_direction = Direction.RIGHT
+    assert step_player(player, maze, 0.01, 5.0) == [(1, 0)]
+
+
+def test_player_turns_back_at_once() -> None:
+    """A U-turn does not wait for the end of the current step."""
+    maze = corridor()
+    player = Player(position=(0, 0), spawn=(0, 0),
+                    next_direction=Direction.RIGHT)
+    step_player(player, maze, 0.2, 5.0)
+    step_player(player, maze, 0.05, 5.0)
+    assert player.position == (1, 0)
+    player.next_direction = Direction.LEFT
+    assert step_player(player, maze, 0.01, 5.0) == [(0, 0)]
+    assert player.direction == Direction.LEFT
+    assert player.drawn_from == (1, 0)

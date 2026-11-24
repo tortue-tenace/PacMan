@@ -54,4 +54,4 @@ also covered by a pytest test (`make test`, 64 tests).
 | 30 | Build | `make package` | `dist/pacman/` with game, config, instructions | OK on macOS | Crash on Python 3.10.0; `*.spec` was git-ignored |
 | 31 | Packaged game | Run `dist/pacman/pacman config.json` | Menu opens, sprites load | OK | - |
 | 32 | itch.io | Install from the itch.io app, Launch | Game starts with config.json, highscores saved | **To do** | - |
-| 33 | Real play | Full game with the keyboard | Smooth, fair difficulty | **To do** | Ghosts slowed to 75% of the player's speed |
+| 33 | Real play | Full game with the keyboard | Smooth, fair difficulty | **To do** | Ghosts slowed to 65% of the player's speed; movement drawn sliding between cells instead of jumping; immediate U-turns and no delay from a standstill; 24-pixel sprites |

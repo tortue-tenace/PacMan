@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from enum import Enum
 
-from pacman.maze import DIRECTIONS, Cell, Maze, Wall
+from pacman.maze import DIRECTIONS, OPPOSITE_WALL, Cell, Maze, Wall
 
 
 class Direction(Enum):
@@ -25,10 +25,14 @@ class Player:
     next_direction: Direction | None = None
     move_timer: float = 0.0
     invincible_timer: float = 0.0
+    drawn_from: Cell | None = None
+    """Cell the current step started from, for smooth drawing only."""
+    progress: float = 0.0
+    """Share of the current step already done, from 0 to 1."""
 
 
 PLAYER_SPEED = 5.0
-GHOST_SPEED_CHASE = PLAYER_SPEED * 0.75
+GHOST_SPEED_CHASE = PLAYER_SPEED * 0.65
 GHOST_SPEED_FRIGHTENED = PLAYER_SPEED * 0.4
 GHOST_SPEED_EATEN = PLAYER_SPEED * 2.0
 MAX_STEPS_PER_UPDATE = 100
@@ -57,6 +61,10 @@ class Ghost:
     timer: float = 0.0
     move_timer: float = 0.0
     previous: Cell | None = None
+    drawn_from: Cell | None = None
+    """Cell the current step started from, for smooth drawing only."""
+    progress: float = 0.0
+    """Share of the current step already done, from 0 to 1."""
 
     @property
     def frightened_flashing(self) -> bool:
@@ -83,12 +91,25 @@ def step_player(
     dt: float,
     speed: float,
 ) -> list[Cell]:
-    """Advance the player and return every newly visited cell."""
+    """Advance the player and return every newly visited cell.
+
+    Two rules keep the controls responsive: a U-turn is taken at once,
+    in the middle of a step, and a player standing still (against a wall
+    or at the start) moves on the very next update after a key press.
+    """
     visited: list[Cell] = []
     if dt <= 0 or speed <= 0:
         return visited
 
     interval = 1.0 / speed
+    if _turns_back(player):
+        assert player.drawn_from is not None and player.direction is not None
+        player.position, player.drawn_from = (player.drawn_from,
+                                              player.position)
+        player.direction = player.next_direction
+        player.move_timer = max(0.0, interval - player.move_timer)
+        visited.append(player.position)
+
     player.move_timer += dt
     steps = 0
 
@@ -106,14 +127,31 @@ def step_player(
             target = _try_move(maze, player.position, player.direction)
 
         if target is None:
-            continue
+            # Standing still: keep the step ready instead of spending it.
+            player.drawn_from = player.position
+            player.move_timer = interval
+            break
 
+        player.drawn_from = player.position
         player.position = target
         visited.append(target)
 
     if steps == MAX_STEPS_PER_UPDATE:
         player.move_timer = min(player.move_timer, interval)
+    player.progress = min(1.0, player.move_timer / interval)
     return visited
+
+
+def _turns_back(player: Player) -> bool:
+    """Return whether the player asks for a U-turn in the middle of a step."""
+    return (
+        player.next_direction is not None
+        and player.direction is not None
+        and player.next_direction.value == OPPOSITE_WALL[
+            player.direction.value]
+        and player.drawn_from is not None
+        and player.drawn_from != player.position
+    )
 
 
 def _next_cell(
@@ -150,6 +188,8 @@ def step_ghost(
 ) -> list[tuple[Cell, Cell]]:
     """Advance a ghost and return each traversed edge."""
     traversed: list[tuple[Cell, Cell]] = []
+    if ghost.mode == GhostMode.RESPAWNING:
+        ghost.drawn_from = None
     if dt <= 0 or speed <= 0 or ghost.mode == GhostMode.RESPAWNING:
         return traversed
 
@@ -163,9 +203,11 @@ def step_ghost(
         old_position = ghost.position
         next_position = _next_cell(maze, ghost, distances)
         ghost.previous = old_position
+        ghost.drawn_from = old_position
         ghost.position = next_position
         traversed.append((old_position, next_position))
 
     if steps == MAX_STEPS_PER_UPDATE:
         ghost.move_timer = min(ghost.move_timer, interval)
+    ghost.progress = min(1.0, ghost.move_timer / interval)
     return traversed

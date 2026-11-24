@@ -9,3 +9,4 @@
 | Integration between A and B late | Last-minute bugs | Shared contracts frozen in the skeleton | Partly happened: cheat keys and `spawn`; fixed on 24 Nov |
 | A library function without MLX equivalent | Project refused | List the pygame functions used; avoid rotation and alpha | Rotation and alpha removed; `pygame.draw` to confirm with the staff |
 | Packaged game cannot write the highscores | Scores lost | Write next to the game; `save` never crashes | To check from the itch.io app |
+| Sprites ripped from the original arcade game (Bandai Namco) | Copyrighted assets in a public build | Replace them with a pixel art pack | Done: arcade sprites removed; the new pack (Pixelaholic) is free for any use, credited in the README |

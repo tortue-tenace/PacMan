@@ -46,7 +46,11 @@
 | 2026-11 | PyInstaller one-folder build, config.json next to the executable | The player can edit the config; itch.io passes it with .itch.toml |
 | 2026-11 | Super-pacgums on the exact corners, ghosts on the nearest free cell | The subject puts both in the corners; they cannot share a cell |
 | 2026-11 | Cheat keys I, G, B, T, L, N | Letters work on QWERTY and AZERTY, unlike digits; no `fn` needed on a Mac, unlike F-keys |
-| 2026-11 | Ghosts at 75% of the player's speed (40% when edible) | 90% made the game too hard to test |
+| 2026-11 | Ghosts at 65% of the player's speed (40% when edible) | 90%, then 75%, still made the game too hard |
+| 2026-11 | Sprites of 24 pixels in 32-pixel cells | 32-pixel sprites touched the walls, so Pac-Man seemed to bump into them |
+| 2026-11 | Immediate U-turns, no delay when starting from a standstill | Players found the arrows slow to respond |
+| 2026-11 | Entities drawn sliding between cells | The logic moves one cell at a time; drawing jumps of 32 pixels looked choppy |
+| 2026-11 | Replace the arcade sprites by a pixel art pack, scaled and recoloured offline | The arcade sprites were extracted from Bandai Namco's game; MLX cannot scale or recolour at run time |
 
 ## Issues and conflicts
 
