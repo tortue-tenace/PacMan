@@ -102,14 +102,16 @@ def place_entities(
     player_cell = maze.center(occupied)
     occupied.add(player_cell)
 
-    ghost_cells = maze.corners(occupied)
-    occupied.update(ghost_cells)
-
+    # Super-pacgums take the exact corners; each ghost starts on the
+    # nearest free cell, so that both sit in their corner.
     super_cells: list[Cell] = []
     for corner in maze.corner_targets():
         cell = maze.nearest_open_cell(corner, occupied)
         super_cells.append(cell)
         occupied.add(cell)
+
+    ghost_cells = maze.corners(occupied)
+    occupied.update(ghost_cells)
 
     player = Player(position=player_cell, spawn=player_cell)
     ghosts = [Ghost(position=cell, home=cell) for cell in ghost_cells]

@@ -1,6 +1,7 @@
 """Tests A3/A4/A8 for pacman.entities."""
 
-from pacman.entities import Direction, Ghost, GhostMode, Player, step_ghost, step_player
+from pacman.entities import (Direction, Ghost, GhostMode, Player, step_ghost,
+                             step_player)
 from pacman.maze import Maze, Wall
 
 
@@ -14,7 +15,8 @@ def corridor() -> Maze:
 
 def test_player_is_blocked_by_wall() -> None:
     maze = corridor()
-    player = Player(position=(0, 0), spawn=(0, 0), next_direction=Direction.LEFT)
+    player = Player(position=(0, 0), spawn=(0, 0),
+                    next_direction=Direction.LEFT)
     step_player(player, maze, 1.0, 5.0)
     assert player.position == (0, 0)
 

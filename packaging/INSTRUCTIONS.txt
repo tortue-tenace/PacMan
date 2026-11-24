@@ -22,6 +22,17 @@ Rules
 Eat all pacgums to finish a level before the time runs out.
 Super-pacgums in the corners make the ghosts edible for a short time.
 A ghost touching you costs a life. Complete all levels to win.
+If the time runs out, you lose a life and the level restarts.
+
+Cheat mode (for reviewers, while playing)
+----------------------------------------
+I    invincible (on / off)
+G    freeze the ghosts (on / off)
+B    double speed (on / off)
+T    freeze the level timer (on / off)
+L    one extra life
+N    finish the current level now
+Active cheats are listed at the bottom of the screen.
 
 Configuration
 -------------

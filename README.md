@@ -40,6 +40,24 @@ python3 pac-man.py config.json
 Controls: arrows or WASD to move, P or Esc to pause, Enter to confirm in
 menus.
 
+Cheat mode, for reviewers, while playing:
+
+| Key | Effect |
+|---|---|
+| `I` | invincible (on / off) |
+| `G` | freeze the ghosts (on / off) |
+| `B` | double speed (on / off) |
+| `T` | freeze the level timer (on / off) |
+| `L` | one extra life |
+| `N` | finish the current level now |
+
+The active cheats are listed at the bottom of the game screen. Letters were
+chosen rather than digits or function keys: digits need Shift on an AZERTY
+keyboard, and function keys need `fn` on a Mac.
+
+The packaged game (`make package`, then `dist/pacman/`) contains
+`INSTRUCTIONS.txt` with the controls, the cheats and the configuration keys.
+
 ## Configuration
 
 `config.json` is JSON in which lines starting with `#` are comments.
@@ -110,11 +128,69 @@ no extra dependency, and 10 entries do not need a database.
 
 ## Maze Generation
 
-TODO(A): how the assigned A-Maze-ing package is wrapped (`pacman/maze.py`).
+We use the assigned `mazegenerator` 2.1.0 package as-is (the wheel is at
+the root of the repository and installed by `make install`). Everything the
+game needs on top of it lives in `pacman/maze.py`:
+
+- `generate_maze(level)` calls `MazeGenerator(size=(width, height),
+  perfect=False, seed=seed)` and copies its grid. `perfect=False` gives
+  loops, so the player is never trapped in a dead end.
+- The first level uses the seed from the configuration (42 by default). The
+  other levels have no seed, so we draw a random one: the generator treats
+  seed 0 as "random", but we prefer to know the seed we used.
+- Each cell is an integer whose 4 low bits are its walls: 1 north, 2 east,
+  4 south, 8 west. A cell with all four walls (15) belongs to the "42"
+  pattern drawn by the generator at the centre of the maze.
+- The grid is copied into our own `Maze` class, so that the rest of the game
+  never depends on the package's interface. `Maze` adds what the game needs:
+  `neighbors`, `open_cells`, `distances_from` (breadth-first search),
+  `nearest_open_cell`, `corners` and `center`.
+- `Maze.validate()` checks every generated maze: size, wall bits, closed
+  outer border, walls consistent between neighbours, and every open cell
+  reachable from the others.
+- Any exception of the package, or a maze that fails validation, becomes a
+  `MazeError`. The interface then stays on the main menu, or stops the game
+  and goes back to it, with the error message. It never crashes.
+- The configuration refuses mazes smaller than 14 x 10, the smallest size in
+  which the generator can draw its "42" pattern.
+
+Placement on each level (`place_entities` in `pacman/game.py`): the player
+starts on the open cell nearest to the centre, because the centre itself is
+usually part of the "42" pattern. The four super-pacgums take the four
+corners. Each ghost starts on the free cell nearest to its corner. Every
+other open cell holds a pacgum.
 
 ## Implementation
 
-TODO(A): technical summary of the game logic (movement, ghost AI, levels).
+The game logic (`pacman/game.py`, `pacman/entities.py`) never imports
+pygame: it works on cells and seconds, and can be tested without a window.
+
+- **Movement.** The player and the ghosts move one cell at a time. Each has
+  a timer fed with the elapsed time `dt`; it moves one cell every
+  `1 / speed` seconds, so the speed does not depend on the frame rate. The
+  player moves 5 cells per second. A direction pressed in advance is kept and
+  taken at the first cell where it is possible.
+- **Ghost AI.** On each move, a ghost computes the distance from every cell
+  to the player (breadth-first search) and takes the neighbour cell closest
+  to the player; when edible, it takes the farthest one. It avoids turning
+  back when it has another choice. Ghosts move at 75% of the player's speed
+  when chasing and 40% when edible.
+- **Eaten ghosts** go back to their corner at twice the player's speed, wait
+  `ghost_respawn_delay` seconds, then chase again.
+- **Collisions** are detected when the player and a ghost are on the same
+  cell, and also when they swap cells during the same frame, so that they
+  cannot pass through each other.
+- **Lives.** A ghost touching the player costs a life: everyone goes back to
+  their starting cell and the player is invincible for 1.5 seconds. At 0
+  lives the game is over.
+- **Time.** Each level lasts `level_max_time` seconds. When the time runs
+  out, the player loses a life and the level restarts. The timer only moves
+  while the game is playing, so it stops during the pause.
+- **Levels.** A level is won when every pacgum and super-pacgum is eaten.
+  The next level keeps the score and the lives. Winning the last level wins
+  the game.
+- **Cheats** are flags of `Game.cheats` (invincible, frozen ghosts, double
+  speed, frozen timer) and two actions, `add_life` and `skip_level`.
 
 The interface side:
 
@@ -123,8 +199,9 @@ The interface side:
   victory and name input. Each frame it reads the events, updates the game,
   resizes the window to the maze while playing, then draws.
 - `renderer.py` draws a `GameState`: walls from the wall bits of each cell,
-  pacgums, sprites centred on their cell, and the HUD (score, lives, level,
-  remaining time).
+  the cells of the "42" pattern as solid blocks, pacgums, pulsing
+  super-pacgums, sprites centred on their cell, and the HUD (score, lives,
+  level, remaining time, active cheats).
 - `sprites.py` cuts the sprite sheets once at startup. Pac-Man's four
   directions come pre-drawn in `pacman_turns.png`, because MLX, which the
   graphical library must match, cannot rotate images.
@@ -137,8 +214,8 @@ pacman/
   config.py              Config, LevelConfig: validated configuration
   maze.py                Maze, generate_maze: adapter of the maze package
   entities.py            Player, Ghost, Direction
-  game.py                Game, GameState, GameEvent: game logic, no pygame
-  cheats.py              Cheats: cheat mode
+  game.py                Game, GameState, GameEvent, Cheats: game logic,
+                         no pygame
   highscore.py           HighscoreTable, HighscoreEntry: top 10
   ui/app.py              App, Screen: window, main loop, screens
   ui/renderer.py         drawing of a GameState and of text
@@ -171,16 +248,22 @@ member. Planning, decisions, risks and acceptance tests are in
 - [PyInstaller manual](https://pyinstaller.org/en/stable/)
 - [itch.io app manifest](https://itch.io/docs/itch/integrating/manifest.html)
 - [Python json module](https://docs.python.org/3/library/json.html)
+- Sprites (`assets/sprites/`): TODO(B) give their origin and licence, or
+  say that we drew them.
 
 ### Use of AI
 
-TODO(A, B): check and complete this list before the defense.
-
 Claude (Anthropic) was used for:
 
-- splitting the subject into tasks for two people;
+- splitting the subject into tasks for two people, and the first skeleton of
+  the repository (Makefile, module layout, empty documents);
 - a beginner's guide to pygame, written from outputs of the installed
   version;
-- reviews of our code, and explanations of not known notions and some errors;
+- explanations of notions we did not know (pydantic validators and strict
+  mode, PyInstaller, SSH keys) and of some errors;
+- reviews of our code against the subject, and fixes we asked for: the
+  configuration validation, the PyInstaller spec, flake8 and test fixes,
+  the cheat keys, the drawing of the "42" pattern and of the super-pacgums,
+  and drafts of parts of this README and of the project documents.
 
 Every generated part was read, tested and discussed before being kept.
