@@ -8,7 +8,7 @@ import pygame
 from pacman.entities import Direction, GhostMode
 from pacman.game import GameState
 from pacman.maze import Cell, Maze, Wall
-from pacman.ui.sprites import FRAMES, Sprites
+from pacman.ui.sprites import Sprites
 
 Color = tuple[int, int, int]
 
@@ -87,22 +87,22 @@ def draw_game(window: pygame.Surface, state: GameState | None,
     for cell in state.super_pacgums:
         pygame.draw.circle(window, SUPER_COLOR, cell_center(cell), radius)
 
-    frame = pygame.time.get_ticks() // FRAME_MS % FRAMES
+    frame = pygame.time.get_ticks() // FRAME_MS
     player = state.player
     direction = player.direction or Direction.RIGHT
-    player_frame = frame if player.direction is not None else 0
-    _blit_centered(window, sprites.player[direction][player_frame],
-                   player.position)
+    cycle = sprites.player[direction]
+    player_frame = frame % len(cycle) if player.direction is not None else 0
+    _blit_centered(window, cycle[player_frame], player.position)
 
     for index, ghost in enumerate(state.ghosts):
         if ghost.mode == GhostMode.EATEN:
             continue
         if ghost.mode == GhostMode.FRIGHTENED:
             flashing = ghost.timer < FLASH_TIME and frame % 2 == 0
-            frames = sprites.flashing if flashing else sprites.frightened
+            image = sprites.flashing if flashing else sprites.frightened
         else:
-            frames = sprites.ghosts[index % len(sprites.ghosts)]
-        _blit_centered(window, frames[frame], ghost.position)
+            image = sprites.ghosts[index % len(sprites.ghosts)]
+        _blit_centered(window, image, ghost.position)
 
     if cheats:
         draw_text(window, "CHEATS: " + ", ".join(cheats),

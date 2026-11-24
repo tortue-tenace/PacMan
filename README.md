@@ -202,9 +202,12 @@ The interface side:
   the cells of the "42" pattern as solid blocks, pacgums, pulsing
   super-pacgums, sprites centred on their cell, and the HUD (score, lives,
   level, remaining time, active cheats).
-- `sprites.py` cuts the sprite sheets once at startup. Pac-Man's four
-  directions come pre-drawn in `pacman_turns.png`, because MLX, which the
-  graphical library must match, cannot rotate images.
+- `sprites.py` loads the images once at startup. They are already
+  32 x 32 pixels and already turned in the four directions, because MLX,
+  which the graphical library must match, can neither scale nor rotate
+  images. `tools/prepare_sprites.py` builds them once, offline, from the
+  16 x 16 pixel art pack: it doubles each pixel and makes the flashing
+  ghost from the frightened one.
 
 ## General Software Architecture
 
@@ -219,7 +222,8 @@ pacman/
   highscore.py           HighscoreTable, HighscoreEntry: top 10
   ui/app.py              App, Screen: window, main loop, screens
   ui/renderer.py         drawing of a GameState and of text
-  ui/sprites.py          Sprites: images cut from the sprite sheets
+  ui/sprites.py          Sprites: images loaded from assets/sprites/
+tools/prepare_sprites.py builds assets/sprites/ from the pixel art pack
 ```
 
 - `pac-man.py` loads a `Config` and gives it to `App`.
@@ -248,8 +252,13 @@ member. Planning, decisions, risks and acceptance tests are in
 - [PyInstaller manual](https://pyinstaller.org/en/stable/)
 - [itch.io app manifest](https://itch.io/docs/itch/integrating/manifest.html)
 - [Python json module](https://docs.python.org/3/library/json.html)
-- Sprites (`assets/sprites/`): TODO(B) give their origin and licence, or
-  say that we drew them.
+- Sprites (`assets/sprites/`): "Pacman Game Art" by Pixelaholic,
+  <https://pixelaholic.itch.io/pac-man-game-art>. The author's terms: "All
+  of these assets are free, for non-commercial and commercial. No
+  attribution is required, although it is appreciated." The pack was
+  doubled to 32 x 32 and the flashing ghost was derived from the frightened
+  one by `tools/prepare_sprites.py`. The Pac-Man characters themselves
+  belong to Bandai Namco Entertainment; this is a free school project.
 
 ### Use of AI
 
